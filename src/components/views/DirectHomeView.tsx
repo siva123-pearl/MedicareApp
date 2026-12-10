@@ -1,0 +1,622 @@
+import React, { useEffect, useState } from 'react';
+import { Building2, CalendarPlus, Search, Stethoscope } from 'lucide-react';
+import { apiRequest, setAuthToken } from '../../lib/api';
+import type { AuthUser, Department, Doctor, HospitalSettings } from '../../types/medicare';
+import { MediCareLogo, Modal, StatusIndicator } from '../ui/Primitives';
+
+interface DirectHomeViewProps {
+  needsAdminSetup: boolean;
+  hospitalSettings: HospitalSettings;
+  departments: Department[];
+  doctors: Doctor[];
+  onOpenAuth: (mode: 'login' | 'register' | 'setup-admin') => void;
+  onAuthenticated: (payload: {
+    user: AuthUser;
+    doctorProfile: any;
+    patientProfile: any;
+    hospitalSettings: HospitalSettings;
+  }) => void;
+  onNotify: (msg: string, type?: 'success' | 'error') => void;
+}
+
+export function DirectHomeView({
+  needsAdminSetup,
+  hospitalSettings,
+  departments,
+  doctors,
+  onOpenAuth,
+  onAuthenticated,
+  onNotify,
+}: DirectHomeViewProps) {
+  const sym = hospitalSettings.currency_symbol || '₹';
+  const [imgError, setImgError] = useState(false);
+  const [filterDept, setFilterDept] = useState('');
+  const [search, setSearch] = useState('');
+
+  // Quick Patient Registration + Appointment Booking Modal
+  const [bookModalOpen, setBookModalOpen] = useState(false);
+  const [selectedDeptId, setSelectedDeptId] = useState('');
+  const [selectedDoctorId, setSelectedDoctorId] = useState('');
+  const [appointmentDate, setAppointmentDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [slots, setSlots] = useState<Array<{ time_slot: string; available: boolean }>>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState('');
+  const [reason, setReason] = useState('');
+  const [patientForm, setPatientForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    phone: '',
+  });
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!bookModalOpen || !selectedDoctorId || !appointmentDate) {
+      setSlots([]);
+      return;
+    }
+    const loadSlots = async () => {
+      setSlotsLoading(true);
+      try {
+        const res = await apiRequest<{
+          slots: Array<{ time_slot: string; available: boolean }>;
+        }>(`/api/public/doctors/${selectedDoctorId}/slots?date=${appointmentDate}`);
+        setSlots(res.slots);
+        const firstOpen = res.slots.find((s) => s.available);
+        setSelectedSlot(firstOpen ? firstOpen.time_slot : '');
+      } catch {
+        setSlots([]);
+      } finally {
+        setSlotsLoading(false);
+      }
+    };
+    loadSlots();
+  }, [bookModalOpen, selectedDoctorId, appointmentDate]);
+
+  const openBookWithDoctor = (doc?: Doctor) => {
+    if (doc) {
+      setSelectedDeptId(String(doc.department_id));
+      setSelectedDoctorId(String(doc.id));
+    } else if (doctors[0]) {
+      setSelectedDeptId(String(doctors[0].department_id));
+      setSelectedDoctorId(String(doctors[0].id));
+    }
+    setBookModalOpen(true);
+  };
+
+  const handleQuickRegisterAndBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedDoctorId || !selectedSlot) {
+      onNotify('Please select a physician and an open time slot.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const authData = await apiRequest<{
+        token: string;
+        user: AuthUser;
+        doctorProfile: any;
+        patientProfile: any;
+        hospitalSettings: HospitalSettings;
+      }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(patientForm),
+      });
+
+      setAuthToken(authData.token);
+
+      await apiRequest('/api/appointments', {
+        method: 'POST',
+        body: JSON.stringify({
+          doctor_id: Number(selectedDoctorId),
+          department_id: selectedDeptId ? Number(selectedDeptId) : undefined,
+          appointment_date: appointmentDate,
+          time_slot: selectedSlot,
+          reason,
+        }),
+      });
+
+      setBookModalOpen(false);
+      onNotify('Account created and appointment scheduled.');
+      onAuthenticated(authData);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to complete booking.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredDoctors = doctors.filter((d) => {
+    if (filterDept && String(d.department_id) !== filterDept) return false;
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      d.name.toLowerCase().includes(q) ||
+      d.specialization.toLowerCase().includes(q) ||
+      d.department_name.toLowerCase().includes(q)
+    );
+  });
+
+  const modalDoctors = selectedDeptId
+    ? doctors.filter((d) => String(d.department_id) === selectedDeptId)
+    : doctors;
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* 3-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+        <a href="#top" className="whitespace-nowrap shrink-0">
+          <MediCareLogo />
+        </a>
+
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a
+            href="#departments"
+            className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+          >
+            Departments
+          </a>
+          <a
+            href="#specialists"
+            className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+          >
+            Specialists
+          </a>
+          <button
+            type="button"
+            onClick={() => openBookWithDoctor()}
+            className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+          >
+            Book Visit
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenAuth('register')}
+            className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+          >
+            Patient Sign Up
+          </button>
+        </nav>
+
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenAuth(needsAdminSetup ? 'setup-admin' : 'login')}
+            className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
+          >
+            {needsAdminSetup ? 'Admin Setup / Sign In' : 'Sign In'}
+          </button>
+        </div>
+      </header>
+
+      {hospitalSettings.announcement_banner && (
+        <div className="bg-emerald-50/80 border-b border-emerald-200/80 px-4 sm:px-8 py-2 text-xs text-emerald-900 text-center">
+          {hospitalSettings.announcement_banner}
+        </div>
+      )}
+
+      {/* Hero Split */}
+      <section id="top" className="bg-white border-b border-slate-200">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-center">
+            <div className="text-xs font-medium text-emerald-700">
+              {hospitalSettings.hospital_tagline || 'Clinical Excellence & Compassionate Care'}
+            </div>
+            <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight text-balance">
+              {hospitalSettings.hospital_name}
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
+              Browse hospital departments, check live physician availability and consultation fees
+              in <span className="font-mono font-medium text-slate-900">{sym}</span>, and book
+              your outpatient visit directly—or sign in for Doctor, Receptionist, and Admin tools.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  doctors.length > 0 ? openBookWithDoctor() : onOpenAuth('register')
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                <span>Book Appointment</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+              >
+                Staff & Patient Sign In
+              </button>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-slate-100 grid grid-cols-3 gap-4 text-xs">
+              <div>
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                  {departments.length}
+                </div>
+                <div className="text-slate-500 mt-0.5">Clinical Departments</div>
+              </div>
+              <div>
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                  {doctors.length}
+                </div>
+                <div className="text-slate-500 mt-0.5">Active Specialists</div>
+              </div>
+              <div>
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                  {sym} INR
+                </div>
+                <div className="text-slate-500 mt-0.5">Transparent Billing</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[260px]">
+            {!imgError ? (
+              <img
+                src="/src/assets/images/medicare_hospital_lobby_1796875007401.jpg"
+                alt="MediCare hospital atrium and patient lounge"
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-sky-50 to-emerald-50 flex items-center justify-center p-8 text-sm text-slate-600">
+                {hospitalSettings.hospital_name}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-8 py-10 space-y-12">
+        {/* Departments */}
+        <section id="departments" className="space-y-4">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-900">Hospital Departments</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Click any department to filter available specialists below.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {departments.map((dep) => (
+              <button
+                key={dep.id}
+                type="button"
+                onClick={() => {
+                  setFilterDept(String(dep.id));
+                  document.getElementById('specialists')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="text-left bg-white border border-slate-200 hover:border-sky-400 rounded-lg p-5 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-mono text-slate-500">
+                    {dep.code} · {dep.floor_wing || 'Main Building'}
+                  </div>
+                  <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                </div>
+                <div className="mt-1.5 text-base font-semibold text-slate-900">{dep.name}</div>
+                <p className="mt-1 text-xs text-slate-600 leading-relaxed">{dep.description}</p>
+                <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                  Lead: <span className="text-slate-800 font-medium">{dep.head_doctor_name || 'TBA'}</span>{' '}
+                  · <span className="font-mono tabular-nums">{dep.doctor_count ?? 0}</span> doctors
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Specialists */}
+        <section id="specialists" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Medical Specialists</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Consultation fees, schedules, and direct booking.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={filterDept}
+                onChange={(e) => setFilterDept(e.target.value)}
+                className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+              >
+                <option value="">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <div className="relative w-56">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search doctor or specialty..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+
+          {filteredDoctors.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-lg p-8 text-center">
+              <p className="text-sm font-medium text-slate-900">
+                {doctors.length === 0
+                  ? 'No physicians have been added yet.'
+                  : 'No physicians match your current filter.'}
+              </p>
+              <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+                {needsAdminSetup
+                  ? 'Initialize the Hospital Administrator account (with optional sample clinical data) to populate physicians and start scheduling.'
+                  : 'Sign in as an Administrator to add physicians or adjust your filter.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => onOpenAuth(needsAdminSetup ? 'setup-admin' : 'login')}
+                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              >
+                {needsAdminSetup ? 'Initialize Hospital Admin' : 'Sign In'}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredDoctors.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-mono text-slate-500">
+                          {doc.doctor_code} · {doc.department_name}
+                        </div>
+                        <h3 className="mt-1 text-base font-semibold text-slate-900">{doc.name}</h3>
+                        <p className="text-xs text-slate-600">
+                          {doc.specialization} · {doc.qualification}
+                        </p>
+                      </div>
+                      <Stethoscope className="w-4 h-4 text-sky-600 shrink-0 mt-1" />
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <div className="text-slate-500">Consultation Fee</div>
+                        <div className="font-mono font-semibold text-slate-900 tabular-nums mt-0.5">
+                          {sym}
+                          {doc.consultation_fee.toFixed(2)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-500">Availability</div>
+                        <div className="mt-0.5">
+                          <StatusIndicator status={doc.availability_status} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openBookWithDoctor(doc)}
+                    className="w-full px-3 py-2 text-xs font-medium text-white bg-sky-600 rounded-md hover:bg-sky-700"
+                  >
+                    Book Appointment
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <footer className="bg-white border-t border-slate-200 py-5 px-4 sm:px-8 text-xs text-slate-500">
+        <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>
+            {hospitalSettings.hospital_name} · {hospitalSettings.hospital_address}
+          </span>
+          <span>
+            {hospitalSettings.hospital_phone} · {hospitalSettings.hospital_email}
+          </span>
+        </div>
+      </footer>
+
+      {/* One-Step New Patient Registration + Appointment Booking Modal */}
+      <Modal
+        open={bookModalOpen}
+        onClose={() => setBookModalOpen(false)}
+        title="New Patient Appointment Booking"
+        subtitle="Create your patient account and confirm an open consultation slot in one step."
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleQuickRegisterAndBook} className="space-y-4">
+          <div className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+            <span className="text-slate-600">Already registered as a patient or staff member?</span>
+            <button
+              type="button"
+              onClick={() => {
+                setBookModalOpen(false);
+                onOpenAuth('login');
+              }}
+              className="font-medium text-sky-700 hover:underline whitespace-nowrap"
+            >
+              Sign In Instead
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+              <input
+                type="text"
+                required
+                value={patientForm.name}
+                onChange={(e) => setPatientForm({ ...patientForm, name: e.target.value })}
+                placeholder="Priya Sharma"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
+              <input
+                type="tel"
+                required
+                value={patientForm.phone}
+                onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })}
+                placeholder="+91 98765 43210"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+              <input
+                type="email"
+                required
+                value={patientForm.email}
+                onChange={(e) => setPatientForm({ ...patientForm, email: e.target.value })}
+                placeholder="patient@example.com"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Portal Password (8+ chars)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={patientForm.password}
+                onChange={(e) => setPatientForm({ ...patientForm, password: e.target.value })}
+                placeholder="Min. 8 characters"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
+              <select
+                value={selectedDeptId}
+                onChange={(e) => {
+                  setSelectedDeptId(e.target.value);
+                  setSelectedDoctorId('');
+                }}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Physician</label>
+              <select
+                required
+                value={selectedDoctorId}
+                onChange={(e) => setSelectedDoctorId(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="">Select doctor...</option>
+                {modalDoctors.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.name} — {doc.specialization} ({sym}
+                    {doc.consultation_fee})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Appointment Date
+            </label>
+            <input
+              type="date"
+              required
+              min={new Date().toISOString().slice(0, 10)}
+              value={appointmentDate}
+              onChange={(e) => setAppointmentDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Available Time Slots
+            </label>
+            {!selectedDoctorId ? (
+              <p className="text-xs text-slate-500">Select a physician to view available slots.</p>
+            ) : slotsLoading ? (
+              <p className="text-xs text-slate-500">Checking live schedule...</p>
+            ) : (
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {slots.map((slot) => (
+                  <button
+                    key={slot.time_slot}
+                    type="button"
+                    disabled={!slot.available}
+                    onClick={() => setSelectedSlot(slot.time_slot)}
+                    className={`py-2 px-2 text-xs font-mono rounded-md border transition-colors whitespace-nowrap ${
+                      !slot.available
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                        : selectedSlot === slot.time_slot
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-white text-slate-700 border-slate-300 hover:border-sky-500'
+                    }`}
+                  >
+                    {slot.time_slot}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Reason for Visit
+            </label>
+            <textarea
+              required
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Symptoms or consultation purpose..."
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setBookModalOpen(false)}
+              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !selectedSlot}
+              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+            >
+              {submitting ? 'Booking...' : 'Register & Book Appointment'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

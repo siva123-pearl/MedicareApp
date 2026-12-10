@@ -1,0 +1,6 @@
+{
+  "name": "MediCare — Hospital Management System",
+  "description": "Full-stack Hospital Management System with role-based dashboards for Administrators, Doctors, Receptionists, and Patients, featuring appointment scheduling, billing, PDF invoices, bank account controls, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
