@@ -37,11 +37,20 @@ router.get('/hospital', (_req, res: Response) => {
     )
     .all();
 
+  const bankAccounts = db
+    .prepare(
+      `SELECT id, account_code, bank_name, account_holder, account_number, branch_name, routing_or_ifsc, upi_id, account_type, is_active
+       FROM hospital_bank_accounts
+       WHERE is_active = 1
+       ORDER BY id ASC`
+    )
+    .all();
+
   res.json({
     needsAdminSetup: adminCount === 0,
     passcodeConfigured: Boolean(process.env.ADMIN_PASSCODE?.trim()),
     hospitalSettings: {
-      hospital_name: settings.hospital_name || 'MediCare General Hospital',
+      hospital_name: settings.hospital_name || 'siva Hospital',
       hospital_tagline: settings.hospital_tagline || '',
       hospital_address: settings.hospital_address || '',
       hospital_phone: settings.hospital_phone || '',
@@ -52,6 +61,7 @@ router.get('/hospital', (_req, res: Response) => {
     },
     departments,
     doctors,
+    bankAccounts,
   });
 });
 

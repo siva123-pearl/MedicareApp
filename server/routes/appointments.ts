@@ -26,7 +26,7 @@ router.get('/', (req: AuthenticatedRequest, res: Response) => {
       d.doctor_code, d.specialization, d.consultation_fee,
       du.name as doctor_name, du.email as doctor_email,
       dep.name as department_name,
-      b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status
+      b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status, b.payment_reference as bill_payment_reference
     FROM appointments a
     JOIN patients p ON a.patient_id = p.id
     JOIN users pu ON p.user_id = pu.id
@@ -194,7 +194,9 @@ router.post(
       const resolvedDeptId = Number(department_id) || doctor.department_id;
       const code = generateCode('APT-2026', 'appointments', 'appointment_code');
       const deposit = Math.max(0, Number(req.body?.deposit_amount || 0));
-      const paymentMethod = String(req.body?.payment_method || 'UPI / Cash').trim();
+      const paymentMethod = String(req.body?.payment_method || 'UPI').trim();
+      const paymentReference = String(req.body?.payment_reference || '').trim();
+      const requestedBankId = req.body?.bank_account_id ? Number(req.body.bank_account_id) : null;
       const initialStatus = user.role === 'receptionist' || user.role === 'admin' ? 'Confirmed' : (deposit > 0 ? 'Confirmed' : 'Pending');
 
       let billResult: any = null;
@@ -239,16 +241,20 @@ router.post(
           });
 
           const billCode = generateCode('INV-2026', 'bills', 'bill_code');
-          const firstBank = db.prepare('SELECT id FROM hospital_bank_accounts WHERE is_active = 1 LIMIT 1').get() as { id: number } | undefined;
+          const selectedBank = requestedBankId
+            ? (db.prepare('SELECT id FROM hospital_bank_accounts WHERE id = ? AND is_active = 1').get(requestedBankId) as { id: number } | undefined)
+            : undefined;
+          const firstBank = selectedBank || (db.prepare('SELECT id FROM hospital_bank_accounts WHERE is_active = 1 ORDER BY id ASC LIMIT 1').get() as { id: number } | undefined);
 
+          const refSuffix = paymentReference ? ` (Ref: ${paymentReference})` : '';
           billResult = db
             .prepare(
               `INSERT INTO bills (
                 bill_code, patient_id, appointment_id,
                 consultation_charge, treatment_charge, medicine_charge, lab_charge, service_charge,
                 subtotal, discount, tax_rate, tax_amount, total_amount, paid_amount,
-                payment_method, payment_status, bank_account_id, notes, issued_by_user_id
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                payment_method, payment_status, payment_reference, bank_account_id, notes, issued_by_user_id
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
             )
             .run(
               billCode,
@@ -267,8 +273,9 @@ router.post(
               totals.paid_amount,
               paymentMethod,
               totals.payment_status,
+              paymentReference,
               firstBank?.id || null,
-              `Advance deposit of ₹${deposit} paid during booking.`,
+              `Advance deposit of ₹${deposit} paid via ${paymentMethod}${refSuffix}.`,
               user.id
             );
         }
@@ -277,7 +284,7 @@ router.post(
       const created = db
         .prepare(
           `SELECT a.*, p.patient_code, pu.name as patient_name, d.doctor_code, du.name as doctor_name, dep.name as department_name,
-                  b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status
+                  b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status, b.payment_reference as bill_payment_reference
            FROM appointments a
            JOIN patients p ON a.patient_id = p.id
            JOIN users pu ON p.user_id = pu.id
@@ -290,7 +297,8 @@ router.post(
         .get(newAppointmentId);
 
       const sym = getHospitalSettings().currency_symbol || '₹';
-      const paymentMsg = deposit > 0 ? ` (Advance Deposit of ${sym}${deposit} paid via ${paymentMethod})` : '';
+      const refText = paymentReference ? ` [Ref: ${paymentReference}]` : '';
+      const paymentMsg = deposit > 0 ? ` (Advance Deposit of ${sym}${deposit} paid via ${paymentMethod}${refText})` : '';
 
       await createNotification({
         userId: patient.patient_user_id,

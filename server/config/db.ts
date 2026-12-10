@@ -109,7 +109,8 @@ db.exec(`
     routing_or_ifsc TEXT NOT NULL,
     swift_code TEXT DEFAULT '',
     branch_name TEXT DEFAULT '',
-    account_type TEXT NOT NULL DEFAULT 'Checking',
+    account_type TEXT NOT NULL DEFAULT 'Current Account',
+    upi_id TEXT DEFAULT '',
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -133,6 +134,7 @@ db.exec(`
     paid_amount REAL NOT NULL DEFAULT 0,
     payment_method TEXT NOT NULL DEFAULT 'Bank Transfer',
     payment_status TEXT NOT NULL DEFAULT 'Unpaid' CHECK (payment_status IN ('Unpaid', 'Partially Paid', 'Paid')),
+    payment_reference TEXT DEFAULT '',
     bank_account_id INTEGER,
     notes TEXT DEFAULT '',
     issued_by_user_id INTEGER,
@@ -190,6 +192,71 @@ if (!migratedInr) {
     "UPDATE hospital_settings SET value = '₹', updated_at = datetime('now') WHERE key = 'currency_symbol' AND value = '$'"
   ).run();
   insertSetting.run('currency_migrated_inr', '1');
+}
+
+// Ensure upi_id column exists in hospital_bank_accounts and payment_reference exists in bills
+try {
+  db.exec("ALTER TABLE hospital_bank_accounts ADD COLUMN upi_id TEXT DEFAULT ''");
+} catch {
+  // column already exists
+}
+try {
+  db.exec("ALTER TABLE bills ADD COLUMN payment_reference TEXT DEFAULT ''");
+} catch {
+  // column already exists
+}
+
+// Migrate/configure genuine Indian bank accounts for siva Hospital
+const migratedBank = db
+  .prepare("SELECT value FROM hospital_settings WHERE key = 'bank_migrated_original_inr'")
+  .get() as { value: string } | undefined;
+
+if (!migratedBank) {
+  // Update Account 1 / Pacific Coast to State Bank of India
+  db.prepare(`
+    UPDATE hospital_bank_accounts
+    SET bank_name = 'State Bank of India',
+        account_holder = 'siva Hospital',
+        account_number = '395242132801',
+        routing_or_ifsc = 'SBIN0000800',
+        swift_code = 'SBININBB800',
+        branch_name = 'Chennai Main Branch',
+        account_type = 'Current Account',
+        upi_id = '9952421328@upi',
+        is_active = 1,
+        updated_at = datetime('now')
+    WHERE id = 1 OR bank_name LIKE '%Pacific Coast%'
+  `).run();
+
+  // Update Account 2 / Bay Area to HDFC Bank
+  db.prepare(`
+    UPDATE hospital_bank_accounts
+    SET bank_name = 'HDFC Bank',
+        account_holder = 'siva Hospital',
+        account_number = '50200099524213',
+        routing_or_ifsc = 'HDFC0000124',
+        swift_code = 'HDFCINBB',
+        branch_name = 'Anna Salai Branch',
+        account_type = 'Current Account',
+        upi_id = 'sivahospital@okhdfcbank',
+        is_active = 1,
+        updated_at = datetime('now')
+    WHERE id = 2 OR bank_name LIKE '%Bay Area Reserve%'
+  `).run();
+
+  const count = (db.prepare('SELECT COUNT(*) as c FROM hospital_bank_accounts').get() as { c: number }).c;
+  if (count === 0) {
+    db.prepare(`
+      INSERT INTO hospital_bank_accounts (
+        account_code, bank_name, account_holder, account_number,
+        routing_or_ifsc, swift_code, branch_name, account_type, upi_id, is_active
+      ) VALUES
+      ('BNK-001', 'State Bank of India', 'siva Hospital', '395242132801', 'SBIN0000800', 'SBININBB800', 'Chennai Main Branch', 'Current Account', '9952421328@upi', 1),
+      ('BNK-002', 'HDFC Bank', 'siva Hospital', '50200099524213', 'HDFC0000124', 'HDFCINBB', 'Anna Salai Branch', 'Current Account', 'sivahospital@okhdfcbank', 1)
+    `).run();
+  }
+
+  insertSetting.run('bank_migrated_original_inr', '1');
 }
 
 const baseDepartments: Array<[string, string, string, string, string]> = [
@@ -275,10 +342,10 @@ export function seedSampleHospitalData(staffPasswordHash: string, createdByAdmin
     const p3 = patInsert.run(patUser3, 'PAT-2026-003', '1977-03-08', 'Male', 'B+', '88 Marina Blvd', 'Yuki Takahashi', '+1 (415) 555-0183', 'Sulfa drugs', 'Post-meniscus physical therapy follow-up.', '2026-11-25').lastInsertRowid as number;
 
     const bankInsert = db.prepare(
-      'INSERT INTO hospital_bank_accounts (account_code, bank_name, account_holder, account_number, routing_or_ifsc, swift_code, branch_name, account_type, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO hospital_bank_accounts (account_code, bank_name, account_holder, account_number, routing_or_ifsc, swift_code, branch_name, account_type, upi_id, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    const b1 = bankInsert.run('BNK-001', 'Pacific Coast Clinical Bank', 'MediCare General Hospital Operating', '4910084277194821', '121000358', 'PCCBUS6S', 'Medical Plaza Branch', 'Operating Checking', 1).lastInsertRowid as number;
-    bankInsert.run('BNK-002', 'Bay Area Reserve Treasury', 'MediCare Diagnostic & Pharmacy Trust', '8821045930019034', '121140399', 'BARTUS6L', 'Civic Center Branch', 'Treasury Savings', 1);
+    const b1 = bankInsert.run('BNK-001', 'State Bank of India', 'siva Hospital', '395242132801', 'SBIN0000800', 'SBININBB800', 'Chennai Main Branch', 'Current Account', '9952421328@upi', 1).lastInsertRowid as number;
+    bankInsert.run('BNK-002', 'HDFC Bank', 'siva Hospital', '50200099524213', 'HDFC0000124', 'HDFCINBB', 'Anna Salai Branch', 'Current Account', 'sivahospital@okhdfcbank', 1);
 
     const today = new Date();
     const fmtDate = (offsetDays: number) => {

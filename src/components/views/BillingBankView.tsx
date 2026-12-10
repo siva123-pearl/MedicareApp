@@ -61,10 +61,16 @@ export function BillingBankView({
     notes: '',
   });
 
-  // Payment update modal
+  // Payment update modal (Staff) & Client Pay Now modal (Patient)
   const [paymentBill, setPaymentBill] = useState<Bill | null>(null);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Bank Transfer');
+  const [clientPayBill, setClientPayBill] = useState<Bill | null>(null);
+  const [clientPayAmount, setClientPayAmount] = useState('');
+  const [clientPayMethod, setClientPayMethod] = useState('UPI');
+  const [clientPayRef, setClientPayRef] = useState('');
+  const [clientPayBankId, setClientPayBankId] = useState('');
+  const [clientPayConfirmed, setClientPayConfirmed] = useState(false);
 
   // Bank Account modal (Admin only)
   const [bankModalOpen, setBankModalOpen] = useState(false);
@@ -76,7 +82,8 @@ export function BillingBankView({
     routing_or_ifsc: '',
     swift_code: '',
     branch_name: '',
-    account_type: 'Operating Checking',
+    account_type: 'Current Account',
+    upi_id: '',
   });
 
   const loadData = async () => {
@@ -174,6 +181,40 @@ export function BillingBankView({
       loadData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to update payment.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleClientPayInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clientPayBill) return;
+    if (clientPayMethod !== 'Cash' && !clientPayRef.trim()) {
+      onNotify('Please enter your Transaction / UTR Reference Number.', 'error');
+      return;
+    }
+    if (!clientPayConfirmed) {
+      onNotify('Please confirm that you have completed the payment.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await apiRequest(`/api/bills/${clientPayBill.id}/pay`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(clientPayAmount),
+          payment_method: clientPayMethod,
+          payment_reference: clientPayRef.trim(),
+          bank_account_id: clientPayBankId ? Number(clientPayBankId) : undefined,
+        }),
+      });
+      onNotify(`Payment of ${sym}${clientPayAmount} recorded for ${clientPayBill.bill_code}.`);
+      setClientPayBill(null);
+      setClientPayRef('');
+      setClientPayConfirmed(false);
+      loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to process payment.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -303,7 +344,8 @@ export function BillingBankView({
                   routing_or_ifsc: '',
                   swift_code: '',
                   branch_name: '',
-                  account_type: 'Operating Checking',
+                  account_type: 'Current Account',
+                  upi_id: '',
                 });
                 setBankModalOpen(true);
               }}
@@ -380,6 +422,29 @@ export function BillingBankView({
                           <Download className="w-3 h-3" />
                           <span>PDF</span>
                         </button>
+                        {user.role === 'patient' && bill.payment_status !== 'Paid' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const rem = Math.max(
+                                0,
+                                Math.round((bill.total_amount - bill.paid_amount) * 100) / 100
+                              );
+                              setClientPayBill(bill);
+                              setClientPayAmount(String(rem));
+                              setClientPayMethod('UPI');
+                              setClientPayRef('');
+                              setClientPayBankId(
+                                bankAccounts[0] ? String(bankAccounts[0].id) : ''
+                              );
+                              setClientPayConfirmed(false);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                          >
+                            <CreditCard className="w-3 h-3" />
+                            <span>Pay Now</span>
+                          </button>
+                        )}
                         {canCreateBill && (
                           <button
                             type="button"
@@ -405,9 +470,9 @@ export function BillingBankView({
       ) : (
         <div className="space-y-4">
           {!isAdmin && (
-            <div className="p-3.5 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-700">
-              For financial security, account and routing numbers are masked for non-administrator
-              roles. Contact Hospital Finance for wire verification.
+            <div className="p-3.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900">
+              Official Hospital Remittance Accounts: use the bank account details, IFSC code, or
+              UPI ID below when paying consultation deposits or hospital invoices.
             </div>
           )}
 
@@ -439,22 +504,32 @@ export function BillingBankView({
                       <Landmark className="w-4 h-4 text-sky-600 shrink-0 mt-1" />
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                       <div>
                         <div className="text-slate-500">Account Number</div>
-                        <div className="font-mono font-medium text-slate-900 mt-0.5">
-                          {isAdmin ? acc.account_number : acc.masked_account_number}
+                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all">
+                          {acc.account_number || acc.masked_account_number}
                         </div>
                       </div>
                       <div>
-                        <div className="text-slate-500">Routing / IFSC</div>
-                        <div className="font-mono font-medium text-slate-900 mt-0.5">
-                          {isAdmin ? acc.routing_or_ifsc : acc.masked_routing_or_ifsc}
+                        <div className="text-slate-500">IFSC Code</div>
+                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all">
+                          {acc.routing_or_ifsc || acc.masked_routing_or_ifsc}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-slate-500">UPI ID / VPA</div>
+                        <div className="font-mono font-medium text-sky-700 mt-0.5 select-all">
+                          {acc.upi_id || 'Not configured'}
                         </div>
                       </div>
                       <div>
                         <div className="text-slate-500">Branch</div>
                         <div className="text-slate-700 mt-0.5">{acc.branch_name || 'Main Branch'}</div>
+                      </div>
+                      <div>
+                        <div className="text-slate-500">Account Type</div>
+                        <div className="text-slate-700 mt-0.5">{acc.account_type}</div>
                       </div>
                       <div>
                         <div className="text-slate-500">Status</div>
@@ -478,7 +553,8 @@ export function BillingBankView({
                             routing_or_ifsc: acc.routing_or_ifsc || '',
                             swift_code: acc.swift_code || '',
                             branch_name: acc.branch_name || '',
-                            account_type: acc.account_type,
+                            account_type: acc.account_type || 'Current Account',
+                            upi_id: acc.upi_id || '',
                           });
                           setBankModalOpen(true);
                         }}
@@ -749,6 +825,171 @@ export function BillingBankView({
         </form>
       </Modal>
 
+      {/* Client / Patient Pay Now Modal */}
+      <Modal
+        open={Boolean(clientPayBill)}
+        onClose={() => setClientPayBill(null)}
+        title={`Pay Invoice — ${clientPayBill?.bill_code}`}
+        subtitle={`Remaining Balance: ${sym}${
+          clientPayBill
+            ? Math.max(0, clientPayBill.total_amount - clientPayBill.paid_amount).toFixed(2)
+            : '0.00'
+        }`}
+        maxWidth="max-w-xl"
+      >
+        {clientPayBill && (
+          <form onSubmit={handleClientPayInvoice} className="space-y-4">
+            {bankAccounts.length > 0 && (
+              <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-900 flex items-center gap-1.5">
+                    <Landmark className="w-3.5 h-3.5 text-sky-700" />
+                    <span>Original Hospital Bank Account</span>
+                  </span>
+                  {bankAccounts.length > 1 && (
+                    <select
+                      value={clientPayBankId}
+                      onChange={(e) => setClientPayBankId(e.target.value)}
+                      className="px-2 py-1 text-xs border border-sky-200 rounded bg-white"
+                    >
+                      {bankAccounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.bank_name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                {(() => {
+                  const chosen =
+                    bankAccounts.find((b) => String(b.id) === clientPayBankId) || bankAccounts[0];
+                  if (!chosen) return null;
+                  return (
+                    <div className="bg-white border border-sky-100 rounded p-2.5 space-y-1 font-mono text-[11px]">
+                      <div>
+                        <span className="text-slate-500 font-sans">Bank: </span>
+                        <span className="font-semibold text-slate-900">
+                          {chosen.bank_name} ({chosen.account_holder})
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-500 font-sans">A/C: </span>
+                        <span className="font-semibold select-all">
+                          {chosen.account_number || chosen.masked_account_number}
+                        </span>{' '}
+                        · <span className="text-slate-500 font-sans">IFSC: </span>
+                        <span className="font-semibold select-all">
+                          {chosen.routing_or_ifsc || chosen.masked_routing_or_ifsc}
+                        </span>
+                      </div>
+                      {chosen.upi_id && (
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                          <span>
+                            <span className="text-slate-500 font-sans">UPI ID: </span>
+                            <span className="font-semibold text-sky-800 select-all">
+                              {chosen.upi_id}
+                            </span>
+                          </span>
+                          <a
+                            href={`upi://pay?pa=${encodeURIComponent(chosen.upi_id)}&pn=${encodeURIComponent(chosen.account_holder)}&am=${Number(clientPayAmount) || 0}&cu=INR&tn=${encodeURIComponent(clientPayBill.bill_code)}`}
+                            className="font-sans px-2 py-0.5 bg-sky-600 text-white rounded text-[11px] hover:bg-sky-700"
+                          >
+                            Pay via UPI App
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Amount to Pay ({sym})
+                </label>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="0.01"
+                  max={Math.max(1, clientPayBill.total_amount - clientPayBill.paid_amount)}
+                  value={clientPayAmount}
+                  onChange={(e) => setClientPayAmount(e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Payment Method
+                </label>
+                <select
+                  value={clientPayMethod}
+                  onChange={(e) => setClientPayMethod(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="UPI">UPI / QR</option>
+                  <option value="Bank Transfer">Bank Transfer (IMPS / NEFT)</option>
+                  <option value="Card">Debit / Credit Card</option>
+                  <option value="Cash">Cash</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                {clientPayMethod === 'Cash'
+                  ? 'Receipt Reference (Optional)'
+                  : 'Transaction ID / UTR Reference Number *'}
+              </label>
+              <input
+                type="text"
+                required={clientPayMethod !== 'Cash'}
+                value={clientPayRef}
+                onChange={(e) => setClientPayRef(e.target.value)}
+                placeholder="e.g. UPI428910442190"
+                className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            <label className="flex items-start gap-2.5 p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg cursor-pointer text-xs text-slate-800">
+              <input
+                type="checkbox"
+                checked={clientPayConfirmed}
+                onChange={(e) => setClientPayConfirmed(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-sky-600"
+              />
+              <span>
+                I confirm that I have paid{' '}
+                <strong className="font-mono">
+                  {sym}
+                  {clientPayAmount}
+                </strong>{' '}
+                to proceed.
+              </span>
+            </label>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setClientPayBill(null)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {submitting ? 'Processing...' : 'Submit Payment & Continue'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
       {/* Admin Bank Account Modal */}
       <Modal
         open={bankModalOpen}
@@ -803,9 +1044,23 @@ export function BillingBankView({
                 required
                 value={bankForm.routing_or_ifsc}
                 onChange={(e) => setBankForm({ ...bankForm, routing_or_ifsc: e.target.value })}
+                placeholder="e.g. SBIN0000800"
                 className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              UPI ID / VPA (for direct UPI patient payments)
+            </label>
+            <input
+              type="text"
+              value={bankForm.upi_id}
+              onChange={(e) => setBankForm({ ...bankForm, upi_id: e.target.value })}
+              placeholder="e.g. 9952421328@upi or hospital@sbi"
+              className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+            />
           </div>
 
           <div className="grid grid-cols-3 gap-3">

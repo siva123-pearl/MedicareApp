@@ -32,6 +32,7 @@ export interface InvoicePdfData {
   account_holder?: string | null;
   account_number?: string | null;
   routing_or_ifsc?: string | null;
+  upi_id?: string | null;
   hospital_name: string;
   hospital_address: string;
   hospital_phone: string;
@@ -178,12 +179,13 @@ export function streamInvoicePdf(res: Response, data: InvoicePdfData): void {
   // Bank remittance section
   if (data.bank_name) {
     y += 18;
-    doc.rect(48, y, 499, 68).fill('#F8FAFC').stroke('#CBD5E1');
+    const boxHeight = data.upi_id ? 78 : 68;
+    doc.rect(48, y, 499, boxHeight).fill('#F8FAFC').stroke('#CBD5E1');
     doc
       .font('Helvetica-Bold')
       .fontSize(9.5)
       .fillColor('#0F172A')
-      .text('HOSPITAL BANK PAYMENT DETAILS', 60, y + 10);
+      .text('HOSPITAL BANK & UPI REMITTANCE DETAILS', 60, y + 10);
     doc
       .font('Helvetica')
       .fontSize(9.5)
@@ -194,11 +196,14 @@ export function streamInvoicePdf(res: Response, data: InvoicePdfData): void {
         y + 26
       )
       .text(
-        `Account: ${maskAccountNumber(data.account_number || '')}   |   Routing/IFSC: ${data.routing_or_ifsc || 'On file'}`,
+        `Account: ${maskAccountNumber(data.account_number || '')}   |   IFSC Code: ${data.routing_or_ifsc || 'On file'}`,
         60,
         y + 42
       );
-    y += 80;
+    if (data.upi_id) {
+      doc.text(`Official UPI ID: ${data.upi_id}`, 60, y + 58);
+    }
+    y += boxHeight + 12;
   }
 
   if (data.notes) {

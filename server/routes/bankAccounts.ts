@@ -19,25 +19,12 @@ router.get('/', requireRole('admin', 'receptionist', 'patient'), (req: Authentic
     )
     .all() as Array<Record<string, unknown>>;
 
-  const accounts = rows.map((row) => {
-    if (isAdmin) {
-      return {
-        ...row,
-        masked_account_number: maskAccountNumber(String(row.account_number || '')),
-      };
-    }
-    return {
-      id: row.id,
-      account_code: row.account_code,
-      bank_name: row.bank_name,
-      account_holder: row.account_holder,
-      masked_account_number: maskAccountNumber(String(row.account_number || '')),
-      masked_routing_or_ifsc: maskRoutingNumber(String(row.routing_or_ifsc || '')),
-      branch_name: row.branch_name,
-      account_type: row.account_type,
-      is_active: row.is_active,
-    };
-  });
+  const accounts = rows.map((row) => ({
+    ...row,
+    masked_account_number: maskAccountNumber(String(row.account_number || '')),
+    masked_routing_or_ifsc: maskRoutingNumber(String(row.routing_or_ifsc || '')),
+    upi_id: row.upi_id || '',
+  }));
 
   res.json({ bankAccounts: accounts });
 });
@@ -52,6 +39,7 @@ router.post('/', requireRole('admin'), (req: AuthenticatedRequest, res: Response
     swift_code,
     branch_name,
     account_type,
+    upi_id,
   } = req.body ?? {};
 
   if (!bank_name || !account_holder || !account_number || !routing_or_ifsc) {
@@ -66,8 +54,8 @@ router.post('/', requireRole('admin'), (req: AuthenticatedRequest, res: Response
     .prepare(
       `INSERT INTO hospital_bank_accounts (
         account_code, bank_name, account_holder, account_number,
-        routing_or_ifsc, swift_code, branch_name, account_type, is_active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`
+        routing_or_ifsc, swift_code, branch_name, account_type, upi_id, is_active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
     )
     .run(
       code,
@@ -77,7 +65,8 @@ router.post('/', requireRole('admin'), (req: AuthenticatedRequest, res: Response
       String(routing_or_ifsc).trim(),
       String(swift_code || '').trim(),
       String(branch_name || '').trim(),
-      String(account_type || 'Checking').trim()
+      String(account_type || 'Current Account').trim(),
+      String(upi_id || '').trim()
     );
 
   const created = db
@@ -106,6 +95,7 @@ router.patch('/:id', requireRole('admin'), (req: AuthenticatedRequest, res: Resp
     swift_code,
     branch_name,
     account_type,
+    upi_id,
     is_active,
   } = req.body ?? {};
 
@@ -118,6 +108,7 @@ router.patch('/:id', requireRole('admin'), (req: AuthenticatedRequest, res: Resp
       swift_code = ?,
       branch_name = ?,
       account_type = ?,
+      upi_id = ?,
       is_active = ?,
       updated_at = datetime('now')
      WHERE id = ?`
@@ -129,6 +120,7 @@ router.patch('/:id', requireRole('admin'), (req: AuthenticatedRequest, res: Resp
     swift_code !== undefined ? String(swift_code).trim() : existing.swift_code,
     branch_name !== undefined ? String(branch_name).trim() : existing.branch_name,
     account_type !== undefined ? String(account_type).trim() : existing.account_type,
+    upi_id !== undefined ? String(upi_id).trim() : (existing.upi_id || ''),
     is_active !== undefined ? (is_active ? 1 : 0) : existing.is_active,
     id
   );

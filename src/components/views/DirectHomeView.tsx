@@ -1,7 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, CalendarPlus, Search, Stethoscope } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CalendarPlus,
+  CheckCircle2,
+  Copy,
+  Landmark,
+  Search,
+  Stethoscope,
+} from 'lucide-react';
 import { apiRequest, setAuthToken } from '../../lib/api';
-import type { AuthUser, Department, Doctor, HospitalSettings } from '../../types/medicare';
+import type {
+  Appointment,
+  AuthUser,
+  BankAccount,
+  Department,
+  Doctor,
+  HospitalSettings,
+} from '../../types/medicare';
 import { MediCareLogo, Modal, StatusIndicator } from '../ui/Primitives';
 
 interface DirectHomeViewProps {
@@ -9,6 +26,7 @@ interface DirectHomeViewProps {
   hospitalSettings: HospitalSettings;
   departments: Department[];
   doctors: Doctor[];
+  bankAccounts: BankAccount[];
   onOpenAuth: (mode: 'login' | 'register' | 'setup-admin') => void;
   onAuthenticated: (payload: {
     user: AuthUser;
@@ -24,6 +42,7 @@ export function DirectHomeView({
   hospitalSettings,
   departments,
   doctors,
+  bankAccounts,
   onOpenAuth,
   onAuthenticated,
   onNotify,
@@ -46,6 +65,20 @@ export function DirectHomeView({
   const [reason, setReason] = useState('');
   const [depositAmount, setDepositAmount] = useState('100');
   const [paymentMethod, setPaymentMethod] = useState('UPI');
+  const [selectedBankId, setSelectedBankId] = useState<string>('');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1);
+  const [confirmedResult, setConfirmedResult] = useState<{
+    authData: {
+      token: string;
+      user: AuthUser;
+      doctorProfile: any;
+      patientProfile: any;
+      hospitalSettings: HospitalSettings;
+    };
+    appointment: Appointment;
+  } | null>(null);
   const [patientForm, setPatientForm] = useState({
     name: '',
     email: '',
@@ -53,6 +86,12 @@ export function DirectHomeView({
     phone: '',
   });
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (bankAccounts.length > 0 && !selectedBankId) {
+      setSelectedBankId(String(bankAccounts[0].id));
+    }
+  }, [bankAccounts, selectedBankId]);
 
   useEffect(() => {
     if (!bookModalOpen || !selectedDoctorId || !appointmentDate) {
@@ -85,15 +124,17 @@ export function DirectHomeView({
       setSelectedDeptId(String(doctors[0].department_id));
       setSelectedDoctorId(String(doctors[0].id));
     }
+    setBookingStep(1);
+    setPaymentReference('');
+    setPaymentConfirmed(false);
+    setConfirmedResult(null);
     setBookModalOpen(true);
   };
 
-  const handleQuickRegisterAndBook = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedDoctorId || !selectedSlot) {
-      onNotify('Please select a physician and an open time slot.', 'error');
-      return;
-    }
+  const activeBank =
+    bankAccounts.find((b) => String(b.id) === selectedBankId) || bankAccounts[0] || null;
+
+  const submitBookingAndRegister = async () => {
     setSubmitting(true);
     try {
       const authData = await apiRequest<{
@@ -109,7 +150,8 @@ export function DirectHomeView({
 
       setAuthToken(authData.token);
 
-      await apiRequest('/api/appointments', {
+      const depVal = Number(depositAmount) || 0;
+      const aptRes = await apiRequest<{ appointment: Appointment }>('/api/appointments', {
         method: 'POST',
         body: JSON.stringify({
           doctor_id: Number(selectedDoctorId),
@@ -117,24 +159,56 @@ export function DirectHomeView({
           appointment_date: appointmentDate,
           time_slot: selectedSlot,
           reason,
-          deposit_amount: Number(depositAmount) || 0,
+          deposit_amount: depVal,
           payment_method: paymentMethod,
+          bank_account_id: activeBank ? activeBank.id : undefined,
+          payment_reference: paymentReference.trim(),
         }),
       });
 
-      const depVal = Number(depositAmount) || 0;
-      setBookModalOpen(false);
+      setConfirmedResult({ authData, appointment: aptRes.appointment });
+      setBookingStep(3);
       onNotify(
         depVal > 0
-          ? `Account created & appointment booked with ${sym}${depVal} advance deposit.`
+          ? `Payment of ${sym}${depVal} verified and appointment confirmed.`
           : 'Account created and appointment scheduled.'
       );
-      onAuthenticated(authData);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to complete booking.', 'error');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleQuickStep1Submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedDoctorId || !selectedSlot) {
+      onNotify('Please select a physician and an open time slot.', 'error');
+      return;
+    }
+    if ((Number(depositAmount) || 0) > 0) {
+      setBookingStep(2);
+      return;
+    }
+    await submitBookingAndRegister();
+  };
+
+  const handleCompletePaymentStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (paymentMethod !== 'Cash' && !paymentReference.trim()) {
+      onNotify('Please enter your UPI / Bank Transaction Reference ID to continue.', 'error');
+      return;
+    }
+    if (!paymentConfirmed) {
+      onNotify('Please confirm that you have completed the payment.', 'error');
+      return;
+    }
+    await submitBookingAndRegister();
+  };
+
+  const copyText = (value: string, label: string) => {
+    navigator.clipboard?.writeText(value);
+    onNotify(`${label} copied to clipboard.`);
   };
 
   const filteredDoctors = doctors.filter((d) => {
@@ -437,304 +511,641 @@ export function DirectHomeView({
         </div>
       </footer>
 
-      {/* One-Step New Patient Registration + Appointment Booking Modal */}
+      {/* Multi-Step Patient Registration + Payment Gate + Appointment Booking Modal */}
       <Modal
         open={bookModalOpen}
-        onClose={() => setBookModalOpen(false)}
-        title="New Patient Appointment Booking"
-        subtitle="Create your patient account and confirm an open consultation slot in one step."
+        onClose={() => {
+          if (bookingStep === 3 && confirmedResult) {
+            setBookModalOpen(false);
+            onAuthenticated(confirmedResult.authData);
+            return;
+          }
+          setBookModalOpen(false);
+        }}
+        title={
+          bookingStep === 1
+            ? 'Step 1: Patient & Appointment Details'
+            : bookingStep === 2
+              ? `Step 2: Complete Payment (${sym}${depositAmount})`
+              : 'Step 3: Booking Confirmed & Ready'
+        }
+        subtitle={
+          bookingStep === 1
+            ? 'Enter your details, choose a doctor & slot, then pay the deposit to proceed.'
+            : bookingStep === 2
+              ? 'Pay to the hospital original bank account / UPI below, then enter your transaction reference to continue.'
+              : 'Payment verified. Proceed to your patient dashboard.'
+        }
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleQuickRegisterAndBook} className="space-y-4">
-          <div className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
-            <span className="text-slate-600">Already registered as a patient or staff member?</span>
-            <button
-              type="button"
-              onClick={() => {
-                setBookModalOpen(false);
-                onOpenAuth('login');
-              }}
-              className="font-medium text-sky-700 hover:underline whitespace-nowrap"
-            >
-              Sign In Instead
-            </button>
+        {/* Step Progress Bar */}
+        <div className="mb-5 grid grid-cols-3 gap-2 text-[11px] font-medium">
+          <div
+            className={`px-2.5 py-2 rounded-md border ${
+              bookingStep === 1
+                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            1. Details & Slot
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-              <input
-                type="text"
-                required
-                value={patientForm.name}
-                onChange={(e) => setPatientForm({ ...patientForm, name: e.target.value })}
-                placeholder="Priya Sharma"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
-              <input
-                type="tel"
-                required
-                value={patientForm.phone}
-                onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })}
-                placeholder="+91 98765 43210"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
+          <div
+            className={`px-2.5 py-2 rounded-md border ${
+              bookingStep === 2
+                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                : bookingStep === 3
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+            }`}
+          >
+            2. Pay Amount
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={patientForm.email}
-                onChange={(e) => setPatientForm({ ...patientForm, email: e.target.value })}
-                placeholder="patient@example.com"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Portal Password (8+ chars)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={patientForm.password}
-                onChange={(e) => setPatientForm({ ...patientForm, password: e.target.value })}
-                placeholder="Min. 8 characters"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
+          <div
+            className={`px-2.5 py-2 rounded-md border ${
+              bookingStep === 3
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : 'bg-slate-50 border-slate-200 text-slate-500'
+            }`}
+          >
+            3. Next Step Ready
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
-              <select
-                value={selectedDeptId}
-                onChange={(e) => {
-                  setSelectedDeptId(e.target.value);
-                  setSelectedDoctorId('');
+        {bookingStep === 1 && (
+          <form onSubmit={handleQuickStep1Submit} className="space-y-4">
+            <div className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+              <span className="text-slate-600">Already registered as a patient or staff member?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookModalOpen(false);
+                  onOpenAuth('login');
                 }}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                className="font-medium text-sky-700 hover:underline whitespace-nowrap"
               >
-                <option value="">All Departments</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Physician</label>
-              <select
-                required
-                value={selectedDoctorId}
-                onChange={(e) => setSelectedDoctorId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-              >
-                <option value="">Select doctor...</option>
-                {modalDoctors.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.name} — {doc.specialization} ({sym}
-                    {doc.consultation_fee})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Appointment Date
-            </label>
-            <input
-              type="date"
-              required
-              min={new Date().toISOString().slice(0, 10)}
-              value={appointmentDate}
-              onChange={(e) => setAppointmentDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">
-              Available Time Slots
-            </label>
-            {!selectedDoctorId ? (
-              <p className="text-xs text-slate-500">Select a physician to view available slots.</p>
-            ) : slotsLoading ? (
-              <p className="text-xs text-slate-500">Checking live schedule...</p>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {slots.map((slot) => (
-                  <button
-                    key={slot.time_slot}
-                    type="button"
-                    disabled={!slot.available}
-                    onClick={() => setSelectedSlot(slot.time_slot)}
-                    className={`py-2 px-2 text-xs font-mono rounded-md border transition-colors whitespace-nowrap ${
-                      !slot.available
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
-                        : selectedSlot === slot.time_slot
-                          ? 'bg-sky-600 text-white border-sky-600'
-                          : 'bg-white text-slate-700 border-slate-300 hover:border-sky-500'
-                    }`}
-                  >
-                    {slot.time_slot}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Reason for Visit
-            </label>
-            <textarea
-              required
-              rows={2}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Symptoms or consultation purpose..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-            />
-          </div>
-
-          {/* Partial Payment / Advance Consultation Deposit */}
-          <div className="p-3.5 bg-sky-50/70 border border-sky-100 rounded-lg space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-semibold text-slate-800">
-                  Advance Consultation Deposit
-                </span>
-                <p className="text-[11px] text-slate-500">
-                  Pay ₹100 or custom partial deposit upfront; remaining balance can be settled at the clinic.
-                </p>
-              </div>
-              {selectedDoctorObj && (
-                <div className="text-right">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">Doctor Fee</div>
-                  <div className="text-xs font-bold text-slate-700">{sym}{selectedDoctorObj.consultation_fee}</div>
-                </div>
-              )}
+                Sign In Instead
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={patientForm.name}
+                  onChange={(e) => setPatientForm({ ...patientForm, name: e.target.value })}
+                  placeholder="Priya Sharma"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
+                <input
+                  type="tel"
+                  required
+                  value={patientForm.phone}
+                  onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })}
+                  placeholder="+91 98765 43210"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={patientForm.email}
+                  onChange={(e) => setPatientForm({ ...patientForm, email: e.target.value })}
+                  placeholder="patient@example.com"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Deposit Amount ({sym})
+                  Portal Password (8+ chars)
                 </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">{sym}</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    max={selectedDoctorObj ? selectedDoctorObj.consultation_fee : undefined}
-                    value={depositAmount}
-                    onChange={(e) => setDepositAmount(e.target.value)}
-                    placeholder="100"
-                    className="w-full pl-7 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
-                  />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={patientForm.password}
+                  onChange={(e) => setPatientForm({ ...patientForm, password: e.target.value })}
+                  placeholder="Min. 8 characters"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
+                <select
+                  value={selectedDeptId}
+                  onChange={(e) => {
+                    setSelectedDeptId(e.target.value);
+                    setSelectedDoctorId('');
+                  }}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="">All Departments</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Physician</label>
+                <select
+                  required
+                  value={selectedDoctorId}
+                  onChange={(e) => setSelectedDoctorId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="">Select doctor...</option>
+                  {modalDoctors.map((doc) => (
+                    <option key={doc.id} value={doc.id}>
+                      {doc.name} — {doc.specialization} ({sym}
+                      {doc.consultation_fee})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Appointment Date
+              </label>
+              <input
+                type="date"
+                required
+                min={new Date().toISOString().slice(0, 10)}
+                value={appointmentDate}
+                onChange={(e) => setAppointmentDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Available Time Slots
+              </label>
+              {!selectedDoctorId ? (
+                <p className="text-xs text-slate-500">Select a physician to view available slots.</p>
+              ) : slotsLoading ? (
+                <p className="text-xs text-slate-500">Checking live schedule...</p>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {slots.map((slot) => (
+                    <button
+                      key={slot.time_slot}
+                      type="button"
+                      disabled={!slot.available}
+                      onClick={() => setSelectedSlot(slot.time_slot)}
+                      className={`py-2 px-2 text-xs font-mono rounded-md border transition-colors whitespace-nowrap ${
+                        !slot.available
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                          : selectedSlot === slot.time_slot
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-white text-slate-700 border-slate-300 hover:border-sky-500'
+                      }`}
+                    >
+                      {slot.time_slot}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex items-center gap-1.5 mt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setDepositAmount('100')}
-                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
-                      depositAmount === '100'
-                        ? 'bg-sky-600 text-white border-sky-600'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {sym}100 (Partial)
-                  </button>
-                  {selectedDoctorObj && selectedDoctorObj.consultation_fee > 0 && (
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Reason for Visit
+              </label>
+              <textarea
+                required
+                rows={2}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Symptoms or consultation purpose..."
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+
+            {/* Partial Payment / Advance Consultation Deposit */}
+            <div className="p-3.5 bg-sky-50/70 border border-sky-100 rounded-lg space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-semibold text-slate-800">
+                    Advance Consultation Deposit
+                  </span>
+                  <p className="text-[11px] text-slate-500">
+                    Pay {sym}100 partial deposit or full consultation fee in Step 2 to confirm booking.
+                  </p>
+                </div>
+                {selectedDoctorObj && (
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
+                      Doctor Fee
+                    </div>
+                    <div className="text-xs font-bold text-slate-700">
+                      {sym}
+                      {selectedDoctorObj.consultation_fee}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Deposit Amount ({sym})
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">
+                      {sym}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      max={selectedDoctorObj ? selectedDoctorObj.consultation_fee : undefined}
+                      value={depositAmount}
+                      onChange={(e) => setDepositAmount(e.target.value)}
+                      placeholder="100"
+                      className="w-full pl-7 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1.5">
                     <button
                       type="button"
-                      onClick={() => setDepositAmount(String(selectedDoctorObj.consultation_fee))}
+                      onClick={() => setDepositAmount('100')}
                       className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
-                        depositAmount === String(selectedDoctorObj.consultation_fee)
+                        depositAmount === '100'
                           ? 'bg-sky-600 text-white border-sky-600'
                           : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      {sym}{selectedDoctorObj.consultation_fee} (Full)
+                      {sym}100 (Partial)
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setDepositAmount('0')}
-                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
-                      depositAmount === '0'
-                        ? 'bg-slate-700 text-white border-slate-700'
-                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                    }`}
+                    {selectedDoctorObj && selectedDoctorObj.consultation_fee > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDepositAmount(String(selectedDoctorObj.consultation_fee))}
+                        className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                          depositAmount === String(selectedDoctorObj.consultation_fee)
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        {sym}
+                        {selectedDoctorObj.consultation_fee} (Full)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDepositAmount('0')}
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                        depositAmount === '0'
+                          ? 'bg-slate-700 text-white border-slate-700'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      Pay at Clinic
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Payment Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    disabled={Number(depositAmount) <= 0}
+                    className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-400"
                   >
-                    Pay at Clinic
-                  </button>
+                    <option value="UPI">UPI / QR (GPay, PhonePe, Paytm)</option>
+                    <option value="Bank Transfer">Bank Transfer (IMPS / NEFT)</option>
+                    <option value="Card">Debit / Credit Card</option>
+                    <option value="Cash">Cash at Counter</option>
+                  </select>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {Number(depositAmount) > 0 ? (
+                      selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee ? (
+                        <span className="text-amber-700 font-medium">
+                          Partial advance: {sym}
+                          {depositAmount}. Remaining due: {sym}
+                          {Math.max(0, selectedDoctorObj.consultation_fee - Number(depositAmount))}
+                        </span>
+                      ) : (
+                        <span className="text-emerald-700 font-medium">
+                          Advance deposit of {sym}
+                          {depositAmount} will be collected in Step 2.
+                        </span>
+                      )
+                    ) : (
+                      <span>No upfront deposit — settle bill at clinic.</span>
+                    )}
+                  </p>
                 </div>
               </div>
+            </div>
 
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBookModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || !selectedSlot}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+              >
+                {Number(depositAmount) > 0 ? (
+                  <>
+                    <span>Proceed to Pay {sym}{depositAmount}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <span>{submitting ? 'Booking...' : 'Register & Book Appointment'}</span>
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {bookingStep === 2 && (
+          <form onSubmit={handleCompletePaymentStep} className="space-y-4">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+              <div>
+                <div className="text-xs text-slate-500">Consultation Deposit Due Now</div>
+                <div className="text-xl font-bold text-slate-900 font-mono">
+                  {sym}
+                  {Number(depositAmount).toFixed(2)}
+                </div>
+                {selectedDoctorObj && (
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {selectedDoctorObj.name} · {appointmentDate} at {selectedSlot}
+                  </div>
+                )}
+              </div>
+              <div className="text-right">
+                <div className="text-xs font-medium text-slate-700">{paymentMethod}</div>
+                {selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee && (
+                  <div className="text-[11px] text-amber-700 font-medium mt-0.5">
+                    Balance at clinic: {sym}
+                    {Math.max(0, selectedDoctorObj.consultation_fee - Number(depositAmount))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Original Hospital Bank Account Selection & Remittance Details */}
+            {bankAccounts.length > 0 && (
+              <div className="p-4 bg-sky-50/70 border border-sky-200 rounded-lg space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                    <Landmark className="w-4 h-4 text-sky-700" />
+                    <span>Original Hospital Bank Account</span>
+                  </div>
+                  {bankAccounts.length > 1 && (
+                    <select
+                      value={selectedBankId}
+                      onChange={(e) => setSelectedBankId(e.target.value)}
+                      className="px-2.5 py-1 text-xs border border-sky-200 rounded bg-white text-slate-800"
+                    >
+                      {bankAccounts.map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.bank_name} ({acc.account_code})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                {activeBank && (
+                  <div className="bg-white border border-sky-100 rounded-md p-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <div className="text-slate-500">Bank Name & Branch</div>
+                      <div className="font-semibold text-slate-900 mt-0.5">
+                        {activeBank.bank_name}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{activeBank.branch_name}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">Account Holder</div>
+                      <div className="font-semibold text-slate-900 mt-0.5">
+                        {activeBank.account_holder}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{activeBank.account_type}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">Account Number</div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="font-mono font-semibold text-slate-900 select-all">
+                          {activeBank.account_number || activeBank.masked_account_number}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyText(
+                              activeBank.account_number || activeBank.masked_account_number,
+                              'Account number'
+                            )
+                          }
+                          className="text-sky-700 hover:text-sky-900"
+                          title="Copy account number"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-500">IFSC Code</div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="font-mono font-semibold text-slate-900 select-all">
+                          {activeBank.routing_or_ifsc || activeBank.masked_routing_or_ifsc}
+                        </span>
+                        {activeBank.routing_or_ifsc && (
+                          <button
+                            type="button"
+                            onClick={() => copyText(activeBank.routing_or_ifsc || '', 'IFSC Code')}
+                            className="text-sky-700 hover:text-sky-900"
+                            title="Copy IFSC code"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {activeBank.upi_id && (
+                      <div className="sm:col-span-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-slate-500">Official Hospital UPI ID: </span>
+                          <span className="font-mono font-semibold text-sky-800 select-all">
+                            {activeBank.upi_id}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => copyText(activeBank.upi_id || '', 'UPI ID')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 hover:bg-slate-100 text-slate-700"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>Copy UPI</span>
+                          </button>
+                          <a
+                            href={`upi://pay?pa=${encodeURIComponent(activeBank.upi_id)}&pn=${encodeURIComponent(activeBank.account_holder)}&am=${Number(depositAmount)}&cu=INR&tn=${encodeURIComponent('Hospital Consultation Deposit')}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
+                          >
+                            Pay {sym}{depositAmount} via UPI App
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Payment Method
+                  {paymentMethod === 'Cash'
+                    ? 'Cash Receipt / Counter Reference (Optional)'
+                    : 'Payment Transaction ID / UTR Reference Number *'}
                 </label>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  disabled={Number(depositAmount) <= 0}
-                  className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-400"
-                >
-                  <option value="UPI">UPI / QR (GPay, PhonePe, Paytm)</option>
-                  <option value="Card">Debit / Credit Card</option>
-                  <option value="Net Banking">Net Banking</option>
-                  <option value="Cash">Cash at Counter</option>
-                </select>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  {Number(depositAmount) > 0 ? (
-                    selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee ? (
-                      <span className="text-amber-700 font-medium">
-                        Partial advance: {sym}{depositAmount}. Remaining due: {sym}{Math.max(0, selectedDoctorObj.consultation_fee - Number(depositAmount))}
-                      </span>
-                    ) : (
-                      <span className="text-emerald-700 font-medium">Advance deposit of {sym}{depositAmount} recorded.</span>
-                    )
-                  ) : (
-                    <span>No upfront deposit — settle bill at clinic.</span>
-                  )}
+                <input
+                  type="text"
+                  required={paymentMethod !== 'Cash'}
+                  value={paymentReference}
+                  onChange={(e) => setPaymentReference(e.target.value)}
+                  placeholder="e.g. UPI428910442190 or TXN-984512"
+                  className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <label className="flex items-start gap-2.5 p-3 bg-emerald-50/60 border border-emerald-200 rounded-lg cursor-pointer text-xs text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={paymentConfirmed}
+                  onChange={(e) => setPaymentConfirmed(e.target.checked)}
+                  className="mt-0.5 rounded border-slate-300 text-sky-600"
+                />
+                <span>
+                  I confirm that I have paid{' '}
+                  <strong className="font-mono">
+                    {sym}
+                    {depositAmount}
+                  </strong>{' '}
+                  to{' '}
+                  <strong>{activeBank?.account_holder || hospitalSettings.hospital_name}</strong>{' '}
+                  and want to proceed to confirm my appointment.
+                </span>
+              </label>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setBookingStep(1)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <span>{submitting ? 'Verifying...' : 'Verify Payment & Start Next Step'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </form>
+        )}
+
+        {bookingStep === 3 && confirmedResult && (
+          <div className="space-y-4">
+            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="text-sm font-semibold text-emerald-950">
+                  Payment Recorded & Appointment {confirmedResult.appointment.status}
+                </h4>
+                <p className="text-xs text-emerald-800 mt-1">
+                  Your booking is confirmed. You can now proceed to your patient portal to view
+                  your appointment, download your receipt PDF, or track your consultation.
                 </p>
               </div>
             </div>
-          </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setBookModalOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || !selectedSlot}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
-            >
-              {submitting ? 'Booking...' : 'Register & Book Appointment'}
-            </button>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <div className="text-slate-500">Appointment ID</div>
+                <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                  {confirmedResult.appointment.appointment_code}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Doctor & Schedule</div>
+                <div className="font-medium text-slate-900 mt-0.5">
+                  {confirmedResult.appointment.doctor_name}
+                </div>
+                <div className="font-mono text-[11px] text-slate-600">
+                  {confirmedResult.appointment.appointment_date} ·{' '}
+                  {confirmedResult.appointment.time_slot}
+                </div>
+              </div>
+              {confirmedResult.appointment.bill_code && (
+                <>
+                  <div>
+                    <div className="text-slate-500">Invoice & Payment Status</div>
+                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                      {confirmedResult.appointment.bill_code} ·{' '}
+                      {confirmedResult.appointment.bill_payment_status}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Paid / Total</div>
+                    <div className="font-mono font-semibold text-emerald-700 mt-0.5">
+                      {sym}
+                      {confirmedResult.appointment.bill_paid_amount} / {sym}
+                      {confirmedResult.appointment.bill_total_amount}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const data = confirmedResult.authData;
+                  setBookModalOpen(false);
+                  onAuthenticated(data);
+                }}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              >
+                <span>Start Next Step: Go to Patient Portal</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-        </form>
+        )}
       </Modal>
     </div>
   );

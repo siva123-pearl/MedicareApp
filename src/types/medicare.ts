@@ -90,6 +90,7 @@ export interface Appointment {
   bill_total_amount?: number | null;
   bill_paid_amount?: number | null;
   bill_payment_status?: 'Unpaid' | 'Partially Paid' | 'Paid' | null;
+  bill_payment_reference?: string | null;
 }
 
 export interface Bill {
@@ -115,9 +116,11 @@ export interface Bill {
   paid_amount: number;
   payment_method: string;
   payment_status: 'Unpaid' | 'Partially Paid' | 'Paid';
+  payment_reference?: string | null;
   bank_account_id: number | null;
   bank_name?: string | null;
   masked_account_number?: string | null;
+  upi_id?: string | null;
   notes: string;
   created_at: string;
 }
@@ -134,6 +137,7 @@ export interface BankAccount {
   swift_code?: string;
   branch_name: string;
   account_type: string;
+  upi_id?: string;
   is_active: number;
 }
 

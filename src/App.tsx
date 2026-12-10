@@ -14,6 +14,7 @@ import { apiRequest, setAuthToken } from './lib/api';
 import type {
   Appointment,
   AuthUser,
+  BankAccount,
   Department,
   Doctor,
   HospitalSettings,
@@ -44,6 +45,7 @@ export default function App() {
 
   const [publicDepts, setPublicDepts] = useState<Department[]>([]);
   const [publicDoctors, setPublicDoctors] = useState<Doctor[]>([]);
+  const [publicBankAccounts, setPublicBankAccounts] = useState<BankAccount[]>([]);
   const [authViewMode, setAuthViewMode] = useState<'login' | 'register' | 'setup-admin' | null>(null);
 
   const [activeSection, setActiveSection] = useState<NavSection>('overview');
@@ -72,6 +74,7 @@ export default function App() {
         hospitalSettings: HospitalSettings;
         departments: Department[];
         doctors: Doctor[];
+        bankAccounts?: BankAccount[];
       }>('/api/public/hospital');
       setBootstrapInfo({
         needsAdminSetup: res.needsAdminSetup,
@@ -81,6 +84,7 @@ export default function App() {
       setHospitalSettings(res.hospitalSettings);
       setPublicDepts(res.departments);
       setPublicDoctors(res.doctors);
+      setPublicBankAccounts(res.bankAccounts || []);
     } catch {
       // Fallback cleanly
     } finally {
@@ -168,6 +172,7 @@ export default function App() {
           hospitalSettings={hospitalSettings}
           departments={publicDepts}
           doctors={publicDoctors}
+          bankAccounts={publicBankAccounts}
           onOpenAuth={(mode) => setAuthViewMode(mode)}
           onAuthenticated={handleAuthenticated}
           onNotify={notify}
