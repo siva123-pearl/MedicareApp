@@ -619,6 +619,7 @@ export function BillingBankView({
                 onChange={(e) => setBillForm({ ...billForm, payment_method: e.target.value })}
                 className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
               >
+                <option>UPI</option>
                 <option>Bank Transfer</option>
                 <option>Card</option>
                 <option>Cash</option>
@@ -722,6 +723,7 @@ export function BillingBankView({
               onChange={(e) => setPaymentMethod(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
             >
+              <option>UPI</option>
               <option>Bank Transfer</option>
               <option>Card</option>
               <option>Cash</option>

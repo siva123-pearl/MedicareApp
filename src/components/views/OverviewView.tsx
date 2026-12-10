@@ -279,6 +279,17 @@ export function OverviewView({
                       </td>
                       <td className="py-3 px-4">
                         <StatusIndicator status={apt.status} />
+                        {apt.bill_payment_status && (
+                          <div className="mt-1 text-[11px] font-mono">
+                            {apt.bill_payment_status === 'Paid' ? (
+                              <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                            ) : apt.bill_payment_status === 'Partially Paid' ? (
+                              <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                            ) : (
+                              <span className="text-rose-700">Unpaid</span>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -382,6 +393,17 @@ export function OverviewView({
                       </td>
                       <td className="py-3 px-4">
                         <StatusIndicator status={apt.status} />
+                        {apt.bill_payment_status && (
+                          <div className="mt-1 text-[11px] font-mono">
+                            {apt.bill_payment_status === 'Paid' ? (
+                              <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                            ) : apt.bill_payment_status === 'Partially Paid' ? (
+                              <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                            ) : (
+                              <span className="text-rose-700">Unpaid</span>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -597,7 +619,20 @@ export function OverviewView({
                       </span>
                     </div>
                   </div>
-                  <StatusIndicator status={apt.status} />
+                  <div className="text-right">
+                    <StatusIndicator status={apt.status} />
+                    {apt.bill_payment_status && (
+                      <div className="mt-0.5 text-[11px] font-mono">
+                        {apt.bill_payment_status === 'Paid' ? (
+                          <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                        ) : apt.bill_payment_status === 'Partially Paid' ? (
+                          <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                        ) : (
+                          <span className="text-rose-700">Unpaid</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

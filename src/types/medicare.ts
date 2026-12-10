@@ -85,6 +85,11 @@ export interface Appointment {
   prescription: string;
   status: 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled';
   created_at: string;
+  bill_id?: number | null;
+  bill_code?: string | null;
+  bill_total_amount?: number | null;
+  bill_paid_amount?: number | null;
+  bill_payment_status?: 'Unpaid' | 'Partially Paid' | 'Paid' | null;
 }
 
 export interface Bill {

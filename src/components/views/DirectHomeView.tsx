@@ -44,6 +44,8 @@ export function DirectHomeView({
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState('');
   const [reason, setReason] = useState('');
+  const [depositAmount, setDepositAmount] = useState('100');
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [patientForm, setPatientForm] = useState({
     name: '',
     email: '',
@@ -115,11 +117,18 @@ export function DirectHomeView({
           appointment_date: appointmentDate,
           time_slot: selectedSlot,
           reason,
+          deposit_amount: Number(depositAmount) || 0,
+          payment_method: paymentMethod,
         }),
       });
 
+      const depVal = Number(depositAmount) || 0;
       setBookModalOpen(false);
-      onNotify('Account created and appointment scheduled.');
+      onNotify(
+        depVal > 0
+          ? `Account created & appointment booked with ${sym}${depVal} advance deposit.`
+          : 'Account created and appointment scheduled.'
+      );
       onAuthenticated(authData);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to complete booking.', 'error');
@@ -142,6 +151,8 @@ export function DirectHomeView({
   const modalDoctors = selectedDeptId
     ? doctors.filter((d) => String(d.department_id) === selectedDeptId)
     : doctors;
+
+  const selectedDoctorObj = doctors.find((d) => String(d.id) === selectedDoctorId);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -597,6 +608,114 @@ export function DirectHomeView({
               placeholder="Symptoms or consultation purpose..."
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
             />
+          </div>
+
+          {/* Partial Payment / Advance Consultation Deposit */}
+          <div className="p-3.5 bg-sky-50/70 border border-sky-100 rounded-lg space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-semibold text-slate-800">
+                  Advance Consultation Deposit
+                </span>
+                <p className="text-[11px] text-slate-500">
+                  Pay ₹100 or custom partial deposit upfront; remaining balance can be settled at the clinic.
+                </p>
+              </div>
+              {selectedDoctorObj && (
+                <div className="text-right">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">Doctor Fee</div>
+                  <div className="text-xs font-bold text-slate-700">{sym}{selectedDoctorObj.consultation_fee}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Deposit Amount ({sym})
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">{sym}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    max={selectedDoctorObj ? selectedDoctorObj.consultation_fee : undefined}
+                    value={depositAmount}
+                    onChange={(e) => setDepositAmount(e.target.value)}
+                    placeholder="100"
+                    className="w-full pl-7 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDepositAmount('100')}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                      depositAmount === '100'
+                        ? 'bg-sky-600 text-white border-sky-600'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    {sym}100 (Partial)
+                  </button>
+                  {selectedDoctorObj && selectedDoctorObj.consultation_fee > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setDepositAmount(String(selectedDoctorObj.consultation_fee))}
+                      className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                        depositAmount === String(selectedDoctorObj.consultation_fee)
+                          ? 'bg-sky-600 text-white border-sky-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      {sym}{selectedDoctorObj.consultation_fee} (Full)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDepositAmount('0')}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors ${
+                      depositAmount === '0'
+                        ? 'bg-slate-700 text-white border-slate-700'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    Pay at Clinic
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Payment Method
+                </label>
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={Number(depositAmount) <= 0}
+                  className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-400"
+                >
+                  <option value="UPI">UPI / QR (GPay, PhonePe, Paytm)</option>
+                  <option value="Card">Debit / Credit Card</option>
+                  <option value="Net Banking">Net Banking</option>
+                  <option value="Cash">Cash at Counter</option>
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {Number(depositAmount) > 0 ? (
+                    selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee ? (
+                      <span className="text-amber-700 font-medium">
+                        Partial advance: {sym}{depositAmount}. Remaining due: {sym}{Math.max(0, selectedDoctorObj.consultation_fee - Number(depositAmount))}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-700 font-medium">Advance deposit of {sym}{depositAmount} recorded.</span>
+                    )
+                  ) : (
+                    <span>No upfront deposit — settle bill at clinic.</span>
+                  )}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

@@ -1,12 +1,12 @@
 import { Router, type Response } from 'express';
-import db from '../config/db.ts';
+import db, { getHospitalSettings } from '../config/db.ts';
 import {
   authenticate,
   requireRole,
   type AuthenticatedRequest,
 } from '../middleware/auth.ts';
 import { createNotification } from '../services/notificationService.ts';
-import { generateCode, STANDARD_TIME_SLOTS } from '../utils/helpers.ts';
+import { computeBillTotals, generateCode, STANDARD_TIME_SLOTS } from '../utils/helpers.ts';
 
 const router = Router();
 router.use(authenticate);
@@ -25,13 +25,15 @@ router.get('/', (req: AuthenticatedRequest, res: Response) => {
       pu.name as patient_name, pu.email as patient_email, pu.phone as patient_phone,
       d.doctor_code, d.specialization, d.consultation_fee,
       du.name as doctor_name, du.email as doctor_email,
-      dep.name as department_name
+      dep.name as department_name,
+      b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status
     FROM appointments a
     JOIN patients p ON a.patient_id = p.id
     JOIN users pu ON p.user_id = pu.id
     JOIN doctors d ON a.doctor_id = d.id
     JOIN users du ON d.user_id = du.id
     JOIN departments dep ON a.department_id = dep.id
+    LEFT JOIN bills b ON b.appointment_id = a.id
     WHERE 1=1
   `;
   const params: unknown[] = [];
@@ -125,7 +127,7 @@ router.post(
 
       const doctor = db
         .prepare(
-          `SELECT d.id, d.department_id, d.availability_status, u.id as doctor_user_id, u.name as doctor_name, u.email as doctor_email, u.is_active
+          `SELECT d.id, d.department_id, d.availability_status, d.consultation_fee, u.id as doctor_user_id, u.name as doctor_name, u.email as doctor_email, u.is_active
            FROM doctors d
            JOIN users u ON d.user_id = u.id
            WHERE d.id = ?`
@@ -135,6 +137,7 @@ router.post(
             id: number;
             department_id: number;
             availability_status: string;
+            consultation_fee: number;
             doctor_user_id: number;
             doctor_name: string;
             doctor_email: string;
@@ -190,45 +193,110 @@ router.post(
 
       const resolvedDeptId = Number(department_id) || doctor.department_id;
       const code = generateCode('APT-2026', 'appointments', 'appointment_code');
-      const initialStatus = user.role === 'receptionist' || user.role === 'admin' ? 'Confirmed' : 'Pending';
+      const deposit = Math.max(0, Number(req.body?.deposit_amount || 0));
+      const paymentMethod = String(req.body?.payment_method || 'UPI / Cash').trim();
+      const initialStatus = user.role === 'receptionist' || user.role === 'admin' ? 'Confirmed' : (deposit > 0 ? 'Confirmed' : 'Pending');
 
-      const result = db
-        .prepare(
-          `INSERT INTO appointments (
-            appointment_code, patient_id, doctor_id, department_id,
-            appointment_date, time_slot, reason, status, created_by_user_id
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-        .run(
-          code,
-          patient.id,
-          doctor.id,
-          resolvedDeptId,
-          String(appointment_date),
-          String(time_slot),
-          String(reason).trim(),
-          initialStatus,
-          user.id
-        );
+      let billResult: any = null;
+      let newAppointmentId: number | null = null;
+
+      db.transaction(() => {
+        const result = db
+          .prepare(
+            `INSERT INTO appointments (
+              appointment_code, patient_id, doctor_id, department_id,
+              appointment_date, time_slot, reason, status, created_by_user_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            code,
+            patient.id,
+            doctor.id,
+            resolvedDeptId,
+            String(appointment_date),
+            String(time_slot),
+            String(reason).trim(),
+            initialStatus,
+            user.id
+          );
+
+        newAppointmentId = result.lastInsertRowid as number;
+
+        if (deposit > 0) {
+          const settings = getHospitalSettings();
+          const docFee = Math.max(0, Number(doctor.consultation_fee) || 0);
+          const defaultTax = Number(settings.default_tax_rate ?? 5);
+
+          const totals = computeBillTotals({
+            consultation_charge: docFee,
+            treatment_charge: 0,
+            medicine_charge: 0,
+            lab_charge: 0,
+            service_charge: 0,
+            discount: 0,
+            tax_rate: defaultTax,
+            paid_amount: deposit,
+          });
+
+          const billCode = generateCode('INV-2026', 'bills', 'bill_code');
+          const firstBank = db.prepare('SELECT id FROM hospital_bank_accounts WHERE is_active = 1 LIMIT 1').get() as { id: number } | undefined;
+
+          billResult = db
+            .prepare(
+              `INSERT INTO bills (
+                bill_code, patient_id, appointment_id,
+                consultation_charge, treatment_charge, medicine_charge, lab_charge, service_charge,
+                subtotal, discount, tax_rate, tax_amount, total_amount, paid_amount,
+                payment_method, payment_status, bank_account_id, notes, issued_by_user_id
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .run(
+              billCode,
+              patient.id,
+              newAppointmentId,
+              totals.consultation_charge,
+              totals.treatment_charge,
+              totals.medicine_charge,
+              totals.lab_charge,
+              totals.service_charge,
+              totals.subtotal,
+              totals.discount,
+              totals.tax_rate,
+              totals.tax_amount,
+              totals.total_amount,
+              totals.paid_amount,
+              paymentMethod,
+              totals.payment_status,
+              firstBank?.id || null,
+              `Advance deposit of ₹${deposit} paid during booking.`,
+              user.id
+            );
+        }
+      })();
 
       const created = db
         .prepare(
-          `SELECT a.*, p.patient_code, pu.name as patient_name, d.doctor_code, du.name as doctor_name, dep.name as department_name
+          `SELECT a.*, p.patient_code, pu.name as patient_name, d.doctor_code, du.name as doctor_name, dep.name as department_name,
+                  b.id as bill_id, b.bill_code, b.total_amount as bill_total_amount, b.paid_amount as bill_paid_amount, b.payment_status as bill_payment_status
            FROM appointments a
            JOIN patients p ON a.patient_id = p.id
            JOIN users pu ON p.user_id = pu.id
            JOIN doctors d ON a.doctor_id = d.id
            JOIN users du ON d.user_id = du.id
            JOIN departments dep ON a.department_id = dep.id
+           LEFT JOIN bills b ON b.appointment_id = a.id
            WHERE a.id = ?`
         )
-        .get(result.lastInsertRowid);
+        .get(newAppointmentId);
+
+      const sym = getHospitalSettings().currency_symbol || '₹';
+      const paymentMsg = deposit > 0 ? ` (Advance Deposit of ${sym}${deposit} paid via ${paymentMethod})` : '';
 
       await createNotification({
         userId: patient.patient_user_id,
         targetRole: 'patient',
         title: `Appointment ${initialStatus}: ${code}`,
-        message: `Your appointment with ${doctor.doctor_name} on ${appointment_date} at ${time_slot} is ${initialStatus}.`,
+        message: `Your appointment with ${doctor.doctor_name} on ${appointment_date} at ${time_slot} is ${initialStatus}.${paymentMsg}`,
         category: 'appointment',
         emailTo: patient.patient_email,
       });
@@ -237,7 +305,7 @@ router.post(
         userId: doctor.doctor_user_id,
         targetRole: 'doctor',
         title: `New Appointment (${initialStatus}): ${code}`,
-        message: `${patient.patient_name} (${patient.patient_code}) booked ${appointment_date} at ${time_slot}: ${String(reason).trim()}.`,
+        message: `${patient.patient_name} (${patient.patient_code}) booked ${appointment_date} at ${time_slot}: ${String(reason).trim()}.${paymentMsg}`,
         category: 'appointment',
         emailTo: doctor.doctor_email,
       });
