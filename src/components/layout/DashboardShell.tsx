@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AuthUser, HospitalSettings, UserRole } from '../../types/medicare';
+import { PWAInstallButton } from '../common/PWAInstallButton';
 import { MediCareLogo } from '../ui/Primitives';
 
 export type NavSection =
@@ -228,6 +229,7 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
+            <PWAInstallButton />
             <button
               type="button"
               onClick={() => onSelectSection('notifications')}

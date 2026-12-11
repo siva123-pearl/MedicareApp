@@ -19,6 +19,7 @@ import type {
   Doctor,
   HospitalSettings,
 } from '../../types/medicare';
+import { PWAInstallButton } from '../common/PWAInstallButton';
 import { MediCareLogo, Modal, StatusIndicator } from '../ui/Primitives';
 
 interface DirectHomeViewProps {
@@ -265,7 +266,8 @@ export function DirectHomeView({
           </button>
         </nav>
 
-        <div className="shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton />
           <button
             type="button"
             onClick={() => onOpenAuth(needsAdminSetup ? 'setup-admin' : 'login')}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AuthPortal } from './components/auth/AuthPortal';
+import { OfflineIndicator } from './components/common/PWAInstallButton';
 import { DashboardShell, type NavSection } from './components/layout/DashboardShell';
 import { AppointmentsView } from './components/views/AppointmentsView';
 import { BillingBankView } from './components/views/BillingBankView';
@@ -190,6 +191,7 @@ export default function App() {
             {toast.msg}
           </div>
         )}
+        <OfflineIndicator />
       </>
     );
   }
@@ -347,6 +349,7 @@ export default function App() {
           {toast.msg}
         </div>
       )}
+      <OfflineIndicator />
     </>
   );
 }
