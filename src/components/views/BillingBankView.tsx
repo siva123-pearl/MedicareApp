@@ -277,7 +277,7 @@ export function BillingBankView({
           <button
             type="button"
             onClick={() => setTab('bills')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+            className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'bills' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -286,7 +286,7 @@ export function BillingBankView({
           <button
             type="button"
             onClick={() => setTab('banks')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+            className={`px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'banks' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -642,7 +642,7 @@ export function BillingBankView({
                   </div>
 
                   {isAdmin && (
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => {
@@ -835,8 +835,8 @@ export function BillingBankView({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div className="space-x-4 text-slate-600">
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-600">
               <span>
                 Subtotal: <strong className="font-mono text-slate-900">{sym}{subtotalPreview.toFixed(2)}</strong>
               </span>

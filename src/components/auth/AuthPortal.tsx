@@ -202,9 +202,9 @@ export function AuthPortal({
   };
 
   return (
-    <div className="min-h-dvh bg-white lg:bg-slate-50 grid lg:grid-cols-12 items-stretch">
+    <div className="min-h-dvh bg-white lg:bg-slate-50 grid grid-cols-1 lg:grid-cols-12 items-stretch overflow-x-hidden">
       {/* Left Architectural Clinical Showcase */}
-      <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-slate-900">
+      <div className="hidden lg:flex lg:col-span-6 min-w-0 relative overflow-hidden bg-slate-900">
         {!imgError ? (
           <img
             src="/src/assets/images/medicare_hospital_lobby_1796875007401.jpg"
@@ -246,22 +246,22 @@ export function AuthPortal({
       </div>
 
       {/* Right Interactive Auth Panel */}
-      <div className="lg:col-span-6 flex flex-col justify-start lg:justify-center px-4 pt-5 pb-8 pb-safe sm:px-10 sm:py-10 lg:px-16 bg-white">
-        <div className="w-full max-w-md mx-auto flex flex-col flex-1 lg:flex-initial">
+      <div className="min-w-0 lg:col-span-6 flex flex-col justify-start lg:justify-center px-4 pt-5 pb-8 pb-safe sm:px-10 sm:py-10 lg:px-16 bg-white">
+        <div className="w-full min-w-0 max-w-md mx-auto flex flex-col flex-1 lg:flex-initial">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <MediCareLogo />
               {onBackToHome && (
                 <button
                   type="button"
                   onClick={onBackToHome}
-                  className="sm:hidden min-h-[40px] px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                  className="sm:hidden min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
                 >
                   Back to Home
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               {onBackToHome && (
                 <button
                   type="button"
@@ -279,7 +279,7 @@ export function AuthPortal({
                       setMode('login');
                       setError(null);
                     }}
-                    className={`min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+                    className={`min-h-[40px] sm:min-h-0 px-2 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'login' || mode === 'forgot' || mode === 'reset'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -293,7 +293,7 @@ export function AuthPortal({
                       setMode('register');
                       setError(null);
                     }}
-                    className={`min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+                    className={`min-h-[40px] sm:min-h-0 px-2 sm:px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'register'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -850,11 +850,11 @@ export function AuthPortal({
 
           <div className="mt-auto lg:mt-8 pt-6">
             <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
-              <span>{hospitalName || 'Siva Hospital'} — MediCare HMS</span>
+              <span className="break-words">{hospitalName || 'Siva Hospital'} — MediCare HMS</span>
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="self-start sm:self-auto py-1 font-medium text-sky-700 hover:underline"
+                className="self-start sm:self-auto py-1 font-medium text-sky-700 hover:underline text-left"
               >
                 Privacy Policy &amp; Data Deletion
               </button>

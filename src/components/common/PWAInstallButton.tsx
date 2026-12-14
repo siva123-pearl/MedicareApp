@@ -15,7 +15,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
       >
         <Download className="w-3.5 h-3.5" />
         <span className="sm:hidden">Install</span>
@@ -30,7 +30,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-slate-200 bg-white px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
         >
           <Smartphone className="w-3.5 h-3.5" />
           <span className="sm:hidden">Install</span>

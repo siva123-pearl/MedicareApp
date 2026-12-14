@@ -114,7 +114,7 @@ export function OverviewView({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-24 bg-white border border-slate-200 rounded-lg animate-pulse" />
           ))}
@@ -129,7 +129,7 @@ export function OverviewView({
     const { totals, monthlyRevenue, departmentAppointments } = adminReport;
     return (
       <div className="space-y-6 sm:space-y-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             label="Total Patients"
             value={totals.totalPatients}
@@ -172,12 +172,12 @@ export function OverviewView({
                 No billing records yet. Create a patient bill to populate revenue analytics.
               </div>
             ) : (
-              <div className="h-56 sm:h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlyRevenue} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <div className="h-56 sm:h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <BarChart data={monthlyRevenue} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} />
+                    <YAxis width={42} tick={{ fontSize: 10, fill: '#64748b' }} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#fff',
@@ -213,12 +213,12 @@ export function OverviewView({
                 No departments configured yet.
               </div>
             ) : (
-              <div className="h-56 sm:h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={departmentAppointments} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <div className="h-56 sm:h-64 w-full min-w-0">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <BarChart data={departmentAppointments} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="department" tick={{ fontSize: 11, fill: '#64748b' }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                    <XAxis dataKey="department" tick={{ fontSize: 10, fill: '#64748b' }} />
+                    <YAxis width={34} allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#fff',
@@ -378,7 +378,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard label="Today's Schedule" value={todays.length} subtext={todayStr} />
           <MetricCard label="Pending Requests" value={pendingCount} subtext="Awaiting confirmation" />
           <MetricCard label="Confirmed Visits" value={confirmedCount} subtext="Upcoming consultations" />
@@ -520,7 +520,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             label="Daily Appointments"
             value={dailyReport.summary.total}
@@ -544,7 +544,7 @@ export function OverviewView({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
+          <div className="min-w-0 lg:col-span-2 bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-semibold text-slate-900">Daily Appointment Report</h3>
               <input
@@ -613,7 +613,7 @@ export function OverviewView({
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
+          <div className="min-w-0 bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-slate-900">Hospital Bank Accounts</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Masked account references for patient payment guidance.
@@ -650,7 +650,7 @@ export function OverviewView({
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           label="Upcoming Appointments"
           value={activeAppointments.length}
@@ -674,7 +674,7 @@ export function OverviewView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
+        <div className="min-w-0 bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-slate-900">Your Appointments</h2>
             <button
@@ -725,7 +725,7 @@ export function OverviewView({
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
+        <div className="min-w-0 bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-slate-900">Recent Invoices</h2>
             <button

@@ -225,7 +225,7 @@ export function DoctorsDepartmentsView({
           <button
             type="button"
             onClick={() => setTab('doctors')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+            className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'doctors' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -234,7 +234,7 @@ export function DoctorsDepartmentsView({
           <button
             type="button"
             onClick={() => setTab('departments')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+            className={`px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'departments' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -355,12 +355,12 @@ export function DoctorsDepartmentsView({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
                   {canBook && doc.is_active === 1 && (
                     <button
                       type="button"
                       onClick={() => onBookWithDoctor(doc.id)}
-                      className="flex-1 px-3 py-1.5 text-xs font-medium text-white bg-sky-600 rounded-md hover:bg-sky-700 whitespace-nowrap"
+                      className="flex-1 min-w-[140px] px-3 py-1.5 text-xs font-medium text-white bg-sky-600 rounded-md hover:bg-sky-700 whitespace-nowrap"
                     >
                       Book Consultation
                     </button>

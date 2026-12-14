@@ -99,8 +99,8 @@ export function PrivacyPolicyModal({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
-          <div className="flex flex-wrap items-center gap-4 text-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <a
               href={privacyUrl}
               target="_blank"
@@ -108,7 +108,7 @@ export function PrivacyPolicyModal({
               className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
             >
               <span>Full Privacy Policy Page</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
             <a
               href={deleteUrl}
@@ -117,13 +117,13 @@ export function PrivacyPolicyModal({
               className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 hover:underline font-medium"
             >
               <span>Account Deletion Info</span>
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors"
+            className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors shrink-0"
           >
             Close
           </button>

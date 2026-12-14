@@ -585,7 +585,7 @@ export function PatientsView({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+                    className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
                   >
                     {submitting ? 'Updating...' : 'Update Medical Notes'}
                   </button>

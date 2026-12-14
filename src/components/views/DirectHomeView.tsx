@@ -281,9 +281,9 @@ export function DirectHomeView({
   const selectedDoctorObj = doctors.find((d) => String(d.id) === selectedDoctorId);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-dvh bg-slate-50 flex flex-col overflow-x-clip">
       {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-2.5 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <a href="#top" className="whitespace-nowrap shrink-0">
           <MediCareLogo />
         </a>
@@ -340,8 +340,8 @@ export function DirectHomeView({
 
       {/* Hero Split */}
       <section id="top" className="bg-white border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-7 sm:py-10 lg:py-14 grid lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-center">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-7 sm:py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+          <div className="min-w-0 lg:col-span-6 flex flex-col justify-center">
             <div className="text-xs font-medium text-emerald-700">
               {hospitalSettings.hospital_tagline || 'Clinical Excellence & Compassionate Care'}
             </div>
@@ -396,7 +396,7 @@ export function DirectHomeView({
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[200px] sm:min-h-[260px]">
+          <div className="min-w-0 lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[200px] sm:min-h-[260px]">
             {!imgError ? (
               <img
                 src="/src/assets/images/medicare_hospital_lobby_1796875007401.jpg"
@@ -557,7 +557,7 @@ export function DirectHomeView({
       </main>
 
       <footer className="bg-white border-t border-slate-200 py-5 px-4 sm:px-8 text-xs text-slate-500 text-center sm:text-left">
-        <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 break-words">
           <span>
             {hospitalSettings.hospital_name} · {hospitalSettings.hospital_address}
           </span>
@@ -735,18 +735,18 @@ export function DirectHomeView({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setBookModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg text-center"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
               >
                 <span>
                   {submitting
@@ -757,7 +757,7 @@ export function DirectHomeView({
                       ? 'Register & Continue to Booking'
                       : 'Sign In & Continue to Booking'}
                 </span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
           </form>
@@ -766,12 +766,12 @@ export function DirectHomeView({
         {bookingStep === 2 && (
           <form onSubmit={handleStep2BookDetails} className="space-y-4">
             {registeredAuth && (
-              <div className="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 text-emerald-900">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 text-emerald-900">
+                <div className="min-w-0 break-words">
                   Registered Patient: <strong>{registeredAuth.user.name}</strong>{' '}
-                  <span className="font-mono text-[11px]">({registeredAuth.user.email})</span>
+                  <span className="font-mono text-[11px] break-all">({registeredAuth.user.email})</span>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-700">Verified</span>
+                <span className="text-[11px] font-semibold text-emerald-700 shrink-0">Verified</span>
               </div>
             )}
 
@@ -836,7 +836,7 @@ export function DirectHomeView({
               ) : slotsLoading ? (
                 <p className="text-xs text-slate-500">Checking live schedule...</p>
               ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-4 gap-2">
                   {slots.map((slot) => (
                     <button
                       key={slot.time_slot}
