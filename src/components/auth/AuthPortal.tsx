@@ -202,7 +202,7 @@ export function AuthPortal({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 grid lg:grid-cols-12 items-stretch">
+    <div className="min-h-dvh bg-white lg:bg-slate-50 grid lg:grid-cols-12 items-stretch">
       {/* Left Architectural Clinical Showcase */}
       <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden bg-slate-900">
         {!imgError ? (
@@ -246,8 +246,8 @@ export function AuthPortal({
       </div>
 
       {/* Right Interactive Auth Panel */}
-      <div className="lg:col-span-6 flex flex-col justify-center px-4 py-6 sm:px-12 lg:px-16 bg-white">
-        <div className="w-full max-w-md mx-auto">
+      <div className="lg:col-span-6 flex flex-col justify-start lg:justify-center px-4 pt-5 pb-8 pb-safe sm:px-10 sm:py-10 lg:px-16 bg-white">
+        <div className="w-full max-w-md mx-auto flex flex-col flex-1 lg:flex-initial">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
               <MediCareLogo />
@@ -255,7 +255,7 @@ export function AuthPortal({
                 <button
                   type="button"
                   onClick={onBackToHome}
-                  className="sm:hidden px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap"
+                  className="sm:hidden min-h-[40px] px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
                 >
                   Back to Home
                 </button>
@@ -266,7 +266,7 @@ export function AuthPortal({
                 <button
                   type="button"
                   onClick={onBackToHome}
-                  className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap"
+                  className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
                 >
                   Back to Home
                 </button>
@@ -279,7 +279,7 @@ export function AuthPortal({
                       setMode('login');
                       setError(null);
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+                    className={`min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'login' || mode === 'forgot' || mode === 'reset'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -293,38 +293,57 @@ export function AuthPortal({
                       setMode('register');
                       setError(null);
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
+                    className={`min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'register'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Patient Sign Up
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Patient Sign Up
                   </button>
                 </div>
               )}
             </div>
           </div>
 
+          {/* Mobile Hospital Context Banner */}
+          <div className="lg:hidden mt-4 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-slate-900 truncate">
+                {hospitalName || 'Siva Hospital'}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">
+                Appointments · Clinical Records · Billing
+              </div>
+            </div>
+            <ShieldCheck className="w-4 h-4 text-sky-600 shrink-0" aria-hidden="true" />
+          </div>
+
           {error && (
-            <div className="mt-6 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            <div
+              role="alert"
+              className="mt-5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800"
+            >
               {error}
             </div>
           )}
           {info && (
-            <div className="mt-6 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+            <div
+              role="status"
+              className="mt-5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800"
+            >
               {info}
             </div>
           )}
 
           {mode === 'setup-admin' && (
-            <form onSubmit={handleSetupAdmin} className="mt-8 space-y-4">
+            <form onSubmit={handleSetupAdmin} className="mt-6 sm:mt-8 space-y-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
                   <ShieldCheck className="w-4 h-4" />
                   <span>First-Run Workspace Initialization</span>
                 </div>
-                <h2 className="mt-1.5 text-2xl font-semibold text-slate-900 tracking-tight">
+                <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                   Claim Hospital Administrator
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -339,37 +358,40 @@ export function AuthPortal({
                 <input
                   type="text"
                   required
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Dr. Sarah Jenkins"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Work Email
                   </label>
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@medicare.local"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Phone Number
                   </label>
                   <input
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (415) 555-0100"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                   />
                 </div>
               </div>
@@ -383,16 +405,17 @@ export function AuthPortal({
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={8}
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
-                    className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                    className="w-full px-3.5 py-2.5 pr-12 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label="Toggle password visibility"
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
+                    className="absolute inset-y-0 right-0 px-3 flex items-center justify-center min-w-[44px] text-slate-400 hover:text-slate-700"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -410,18 +433,18 @@ export function AuthPortal({
                     value={adminPasscode}
                     onChange={(e) => setAdminPasscode(e.target.value)}
                     placeholder="Enter configured ADMIN_PASSCODE"
-                    className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                   />
                 </div>
               )}
 
               <div className="pt-2 border-t border-slate-200 space-y-3">
-                <label className="flex items-start gap-2.5 cursor-pointer">
+                <label className="flex items-start gap-2.5 cursor-pointer py-1">
                   <input
                     type="checkbox"
                     checked={loadSampleData}
                     onChange={(e) => setLoadSampleData(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 shrink-0"
                   />
                   <span className="text-xs text-slate-600 leading-relaxed">
                     Populate initial hospital departments, physicians, receptionist, patients,
@@ -441,7 +464,7 @@ export function AuthPortal({
                       value={sampleStaffPassword}
                       onChange={(e) => setSampleStaffPassword(e.target.value)}
                       placeholder="Choose password (8+ chars) for sample accounts"
-                      className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                     />
                   </div>
                 )}
@@ -450,7 +473,7 @@ export function AuthPortal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
               >
                 <span>{loading ? 'Initializing...' : 'Initialize MediCare Admin'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -459,9 +482,9 @@ export function AuthPortal({
           )}
 
           {mode === 'login' && (
-            <form onSubmit={handleLogin} className="mt-8 space-y-4">
+            <form onSubmit={handleLogin} className="mt-6 sm:mt-8 space-y-4">
               <div>
-                <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                   Sign in to MediCare
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -476,10 +499,11 @@ export function AuthPortal({
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@hospital.org"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                 />
               </div>
 
@@ -492,7 +516,7 @@ export function AuthPortal({
                       setMode('forgot');
                       setError(null);
                     }}
-                    className="text-xs font-medium text-sky-700 hover:underline"
+                    className="py-1 px-1 -mr-1 text-xs font-medium text-sky-700 hover:underline"
                   >
                     Forgot password?
                   </button>
@@ -501,16 +525,17 @@ export function AuthPortal({
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
+                    className="w-full px-3.5 py-2.5 pr-12 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-600"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label="Toggle password visibility"
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700"
+                    className="absolute inset-y-0 right-0 px-3 flex items-center justify-center min-w-[44px] text-slate-400 hover:text-slate-700"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -520,7 +545,7 @@ export function AuthPortal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
               >
                 <span>{loading ? 'Signing in...' : 'Sign In'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -529,54 +554,57 @@ export function AuthPortal({
           )}
 
           {mode === 'register' && (
-            <form onSubmit={handleRegisterPatient} className="mt-8 space-y-3.5">
+            <form onSubmit={handleRegisterPatient} className="mt-6 sm:mt-8 space-y-3.5">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
                   <UserPlus className="w-4 h-4" />
                   <span>Patient Portal Enrollment</span>
                 </div>
-                <h2 className="mt-1 text-2xl font-semibold text-slate-900 tracking-tight">
+                <h2 className="mt-1 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                   Create Patient Account
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
                   <input
                     type="text"
                     required
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Alex Rivera"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
                   <input
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (415) 555-0199"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="alex@example.com"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Password (8+ chars)
                   </label>
@@ -584,16 +612,17 @@ export function AuthPortal({
                     type="password"
                     required
                     minLength={8}
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min. 8 characters"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Date of Birth
                   </label>
@@ -601,15 +630,15 @@ export function AuthPortal({
                     type="date"
                     value={dob}
                     onChange={(e) => setDob(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 sm:px-2.5 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600 bg-white"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Gender</label>
                   <select
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
-                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600 bg-white"
+                    className="w-full px-3 sm:px-2.5 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600 bg-white"
                   >
                     <option>Male</option>
                     <option>Female</option>
@@ -617,14 +646,14 @@ export function AuthPortal({
                     <option>Prefer not to say</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">Blood Group</label>
                   <input
                     type="text"
                     value={bloodGroup}
                     onChange={(e) => setBloodGroup(e.target.value)}
                     placeholder="O+"
-                    className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 sm:px-2.5 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
               </div>
@@ -633,15 +662,16 @@ export function AuthPortal({
                 <label className="block text-xs font-medium text-slate-700 mb-1">Address</label>
                 <input
                   type="text"
+                  autoComplete="street-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Street, City, State"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Emergency Contact
                   </label>
@@ -650,10 +680,10 @@ export function AuthPortal({
                     value={emergencyName}
                     onChange={(e) => setEmergencyName(e.target.value)}
                     placeholder="Contact name"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Emergency Phone
                   </label>
@@ -662,7 +692,7 @@ export function AuthPortal({
                     value={emergencyPhone}
                     onChange={(e) => setEmergencyPhone(e.target.value)}
                     placeholder="+1 (415) 555-0155"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                    className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                   />
                 </div>
               </div>
@@ -676,14 +706,14 @@ export function AuthPortal({
                   value={allergies}
                   onChange={(e) => setAllergies(e.target.value)}
                   placeholder="e.g., Penicillin, Latex, None"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60 transition-colors"
               >
                 <span>{loading ? 'Creating Account...' : 'Register as Patient'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -692,13 +722,13 @@ export function AuthPortal({
           )}
 
           {mode === 'forgot' && (
-            <form onSubmit={handleForgotPassword} className="mt-8 space-y-4">
+            <form onSubmit={handleForgotPassword} className="mt-6 sm:mt-8 space-y-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700">
                   <KeyRound className="w-4 h-4" />
                   <span>Account Recovery</span>
                 </div>
-                <h2 className="mt-1.5 text-2xl font-semibold text-slate-900 tracking-tight">
+                <h2 className="mt-1.5 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                   Reset your password
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -713,25 +743,26 @@ export function AuthPortal({
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@hospital.org"
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60"
+                  className="w-full sm:flex-1 min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60"
                 >
                   {loading ? 'Sending...' : 'Send Reset Code'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('reset')}
-                  className="px-4 py-2.5 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap"
                 >
                   Have a code?
                 </button>
@@ -739,7 +770,7 @@ export function AuthPortal({
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                className="inline-flex items-center min-h-[40px] text-xs font-medium text-slate-600 hover:text-slate-900"
               >
                 Back to Sign In
               </button>
@@ -747,9 +778,9 @@ export function AuthPortal({
           )}
 
           {mode === 'reset' && (
-            <form onSubmit={handleResetPassword} className="mt-8 space-y-4">
+            <form onSubmit={handleResetPassword} className="mt-6 sm:mt-8 space-y-4">
               <div>
-                <h2 className="text-2xl font-semibold text-slate-900 tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
                   Verify Reset Code
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -762,9 +793,10 @@ export function AuthPortal({
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
@@ -774,11 +806,13 @@ export function AuthPortal({
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   required
                   value={resetCode}
                   onChange={(e) => setResetCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
@@ -790,38 +824,41 @@ export function AuthPortal({
                   type="password"
                   required
                   minLength={8}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-sky-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60"
+                className="w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-60"
               >
                 {loading ? 'Updating...' : 'Update Password'}
               </button>
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                className="inline-flex items-center min-h-[40px] text-xs font-medium text-slate-600 hover:text-slate-900"
               >
                 Back to Sign In
               </button>
             </form>
           )}
 
-          <div className="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span>{hospitalName || 'Siva Hospital'} — MediCare HMS</span>
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="font-medium text-sky-700 hover:underline"
-            >
-              Privacy Policy &amp; Data Deletion
-            </button>
+          <div className="mt-auto lg:mt-8 pt-6">
+            <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+              <span>{hospitalName || 'Siva Hospital'} — MediCare HMS</span>
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="self-start sm:self-auto py-1 font-medium text-sky-700 hover:underline"
+              >
+                Privacy Policy &amp; Data Deletion
+              </button>
+            </div>
           </div>
         </div>
       </div>
