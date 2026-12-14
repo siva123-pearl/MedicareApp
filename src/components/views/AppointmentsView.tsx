@@ -343,7 +343,7 @@ export function AppointmentsView({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
         <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
           {['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'].map((tab) => (
             <button
@@ -361,7 +361,7 @@ export function AppointmentsView({
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
           <div className="relative flex-1 sm:w-64">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
@@ -376,7 +376,7 @@ export function AppointmentsView({
             <button
               type="button"
               onClick={() => onOpenBookModal()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap shrink-0"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
               <span>Book Appointment</span>
@@ -396,146 +396,300 @@ export function AppointmentsView({
           onAction={canBook ? () => onOpenBookModal() : undefined}
         />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                <th className="py-3 px-4">Appointment</th>
-                <th className="py-3 px-4">Patient</th>
-                <th className="py-3 px-4">Physician & Dept</th>
-                <th className="py-3 px-4">Date & Slot</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {displayedAppointments.map((apt) => (
-                <tr key={apt.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4">
-                    <div className="font-mono text-xs font-medium text-slate-900">
+        <>
+          {/* Mobile Card List */}
+          <div className="md:hidden space-y-3">
+            {displayedAppointments.map((apt) => (
+              <div
+                key={apt.id}
+                className="bg-white border border-slate-200 rounded-lg p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-semibold text-slate-900">
                       {apt.appointment_code}
                     </div>
-                    <div className="text-xs text-slate-500 max-w-[200px] truncate">
-                      {apt.reason}
+                    <div className="text-sm font-semibold text-slate-900 mt-0.5 truncate">
+                      {apt.patient_name}
                     </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-medium text-slate-900">{apt.patient_name}</div>
                     <div className="text-xs font-mono text-slate-500">{apt.patient_code}</div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="text-slate-900">{apt.doctor_name}</div>
-                    <div className="text-xs text-slate-500">{apt.department_name}</div>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
-                    {apt.appointment_date} · {apt.time_slot}
-                  </td>
-                  <td className="py-3 px-4">
+                  </div>
+                  <div className="shrink-0 text-right">
                     <StatusIndicator status={apt.status} />
-                    {apt.bill_payment_status && (
-                      <div className="mt-1 text-[11px] text-slate-500 font-mono">
-                        {apt.bill_payment_status === 'Paid' ? (
-                          <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
-                        ) : apt.bill_payment_status === 'Partially Paid' ? (
-                          <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
-                        ) : (
-                          <span className="text-rose-700">Unpaid</span>
-                        )}
-                      </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                  <div>
+                    <div className="text-slate-400">Physician</div>
+                    <div className="font-medium text-slate-900">{apt.doctor_name}</div>
+                    <div className="text-slate-500">{apt.department_name}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400">Schedule</div>
+                    <div className="font-mono text-slate-700 tabular-nums">
+                      {apt.appointment_date}
+                    </div>
+                    <div className="font-mono text-slate-500 tabular-nums">{apt.time_slot}</div>
+                  </div>
+                </div>
+
+                {apt.reason && (
+                  <div className="text-xs text-slate-600 bg-slate-50 rounded-md px-2.5 py-1.5">
+                    {apt.reason}
+                  </div>
+                )}
+
+                {apt.bill_payment_status && (
+                  <div className="text-xs font-mono">
+                    {apt.bill_payment_status === 'Paid' ? (
+                      <span className="text-emerald-700 font-medium">
+                        Paid {sym}
+                        {apt.bill_paid_amount}
+                      </span>
+                    ) : apt.bill_payment_status === 'Partially Paid' ? (
+                      <span className="text-amber-700 font-medium">
+                        Partially Paid ({sym}
+                        {apt.bill_paid_amount} of {sym}
+                        {apt.bill_total_amount})
+                      </span>
+                    ) : (
+                      <span className="text-rose-700">Payment Unpaid</span>
                     )}
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="inline-flex items-center justify-end gap-2">
-                      {canBook &&
-                        apt.status !== 'Cancelled' &&
-                        apt.bill_id &&
-                        apt.bill_payment_status !== 'Paid' && (
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                  {canBook &&
+                    apt.status !== 'Cancelled' &&
+                    apt.bill_id &&
+                    apt.bill_payment_status !== 'Paid' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const remaining = Math.max(
+                            0,
+                            Math.round(
+                              ((apt.bill_total_amount || 0) - (apt.bill_paid_amount || 0)) * 100
+                            ) / 100
+                          );
+                          setPayingAppt(apt);
+                          setSettleAmount(String(remaining));
+                          setSettleMethod('UPI');
+                          setSettleRef('');
+                          setSettleConfirmed(false);
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                      >
+                        <CreditCard className="w-3 h-3" />
+                        <span>Pay Balance</span>
+                      </button>
+                    )}
+
+                  {(user.role === 'receptionist' || user.role === 'admin' || user.role === 'doctor') &&
+                    apt.status === 'Pending' && (
+                      <button
+                        type="button"
+                        onClick={() => handleStatusUpdate(apt.id, 'Confirmed')}
+                        className="px-3 py-1.5 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                      >
+                        Confirm
+                      </button>
+                    )}
+
+                  {user.role === 'doctor' && apt.status !== 'Cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveAppt(apt);
+                        setClinicalNotes(apt.clinical_notes || '');
+                        setPrescription(apt.prescription || '');
+                        setNextStatus(apt.status === 'Completed' ? 'Completed' : 'Completed');
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span>Consult</span>
+                    </button>
+                  )}
+
+                  {user.role === 'patient' && (apt.clinical_notes || apt.prescription) && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveAppt(apt)}
+                      className="px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
+                    >
+                      Visit Summary
+                    </button>
+                  )}
+
+                  {(user.role === 'receptionist' || user.role === 'admin') &&
+                    apt.status !== 'Cancelled' && (
+                      <button
+                        type="button"
+                        onClick={() => onCreateBillForAppointment(apt)}
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                      >
+                        Bill
+                      </button>
+                    )}
+
+                  {(apt.status === 'Pending' || apt.status === 'Confirmed') && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatusUpdate(apt.id, 'Cancelled')}
+                      className="px-3 py-1.5 text-xs font-medium text-rose-700 border border-rose-200 rounded-md hover:bg-rose-50 whitespace-nowrap"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block bg-white border border-slate-200 rounded-lg overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                  <th className="py-3 px-4">Appointment</th>
+                  <th className="py-3 px-4">Patient</th>
+                  <th className="py-3 px-4">Physician & Dept</th>
+                  <th className="py-3 px-4">Date & Slot</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {displayedAppointments.map((apt) => (
+                  <tr key={apt.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-4">
+                      <div className="font-mono text-xs font-medium text-slate-900">
+                        {apt.appointment_code}
+                      </div>
+                      <div className="text-xs text-slate-500 max-w-[200px] truncate">
+                        {apt.reason}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-slate-900">{apt.patient_name}</div>
+                      <div className="text-xs font-mono text-slate-500">{apt.patient_code}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="text-slate-900">{apt.doctor_name}</div>
+                      <div className="text-xs text-slate-500">{apt.department_name}</div>
+                    </td>
+                    <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
+                      {apt.appointment_date} · {apt.time_slot}
+                    </td>
+                    <td className="py-3 px-4">
+                      <StatusIndicator status={apt.status} />
+                      {apt.bill_payment_status && (
+                        <div className="mt-1 text-[11px] text-slate-500 font-mono">
+                          {apt.bill_payment_status === 'Paid' ? (
+                            <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                          ) : apt.bill_payment_status === 'Partially Paid' ? (
+                            <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                          ) : (
+                            <span className="text-rose-700">Unpaid</span>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {canBook &&
+                          apt.status !== 'Cancelled' &&
+                          apt.bill_id &&
+                          apt.bill_payment_status !== 'Paid' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const remaining = Math.max(
+                                  0,
+                                  Math.round(
+                                    ((apt.bill_total_amount || 0) - (apt.bill_paid_amount || 0)) * 100
+                                  ) / 100
+                                );
+                                setPayingAppt(apt);
+                                setSettleAmount(String(remaining));
+                                setSettleMethod('UPI');
+                                setSettleRef('');
+                                setSettleConfirmed(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            >
+                              <CreditCard className="w-3 h-3" />
+                              <span>Pay Balance</span>
+                            </button>
+                          )}
+
+                        {(user.role === 'receptionist' || user.role === 'admin' || user.role === 'doctor') &&
+                          apt.status === 'Pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusUpdate(apt.id, 'Confirmed')}
+                              className="px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            >
+                              Confirm
+                            </button>
+                          )}
+
+                        {user.role === 'doctor' && apt.status !== 'Cancelled' && (
                           <button
                             type="button"
                             onClick={() => {
-                              const remaining = Math.max(
-                                0,
-                                Math.round(
-                                  ((apt.bill_total_amount || 0) - (apt.bill_paid_amount || 0)) * 100
-                                ) / 100
-                              );
-                              setPayingAppt(apt);
-                              setSettleAmount(String(remaining));
-                              setSettleMethod('UPI');
-                              setSettleRef('');
-                              setSettleConfirmed(false);
+                              setActiveAppt(apt);
+                              setClinicalNotes(apt.clinical_notes || '');
+                              setPrescription(apt.prescription || '');
+                              setNextStatus(apt.status === 'Completed' ? 'Completed' : 'Completed');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
                           >
-                            <CreditCard className="w-3 h-3" />
-                            <span>Pay Balance</span>
+                            <FileText className="w-3 h-3" />
+                            <span>Consult</span>
                           </button>
                         )}
 
-                      {(user.role === 'receptionist' || user.role === 'admin' || user.role === 'doctor') &&
-                        apt.status === 'Pending' && (
+                        {user.role === 'patient' && (apt.clinical_notes || apt.prescription) && (
                           <button
                             type="button"
-                            onClick={() => handleStatusUpdate(apt.id, 'Confirmed')}
-                            className="px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            onClick={() => setActiveAppt(apt)}
+                            className="px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
                           >
-                            Confirm
+                            Visit Summary
                           </button>
                         )}
 
-                      {user.role === 'doctor' && apt.status !== 'Cancelled' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveAppt(apt);
-                            setClinicalNotes(apt.clinical_notes || '');
-                            setPrescription(apt.prescription || '');
-                            setNextStatus(apt.status === 'Completed' ? 'Completed' : 'Completed');
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
-                        >
-                          <FileText className="w-3 h-3" />
-                          <span>Consult</span>
-                        </button>
-                      )}
+                        {(user.role === 'receptionist' || user.role === 'admin') &&
+                          apt.status !== 'Cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => onCreateBillForAppointment(apt)}
+                              className="px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                            >
+                              Bill
+                            </button>
+                          )}
 
-                      {user.role === 'patient' && (apt.clinical_notes || apt.prescription) && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveAppt(apt)}
-                          className="px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
-                        >
-                          Visit Summary
-                        </button>
-                      )}
-
-                      {(user.role === 'receptionist' || user.role === 'admin') &&
-                        apt.status !== 'Cancelled' && (
+                        {(apt.status === 'Pending' || apt.status === 'Confirmed') && (
                           <button
                             type="button"
-                            onClick={() => onCreateBillForAppointment(apt)}
-                            className="px-2.5 py-1 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                            onClick={() => handleStatusUpdate(apt.id, 'Cancelled')}
+                            className="px-2.5 py-1 text-xs font-medium text-rose-700 border border-rose-200 rounded-md hover:bg-rose-50 whitespace-nowrap"
                           >
-                            Bill
+                            Cancel
                           </button>
                         )}
-
-                      {(apt.status === 'Pending' || apt.status === 'Confirmed') && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusUpdate(apt.id, 'Cancelled')}
-                          className="px-2.5 py-1 text-xs font-medium text-rose-700 border border-rose-200 rounded-md hover:bg-rose-50 whitespace-nowrap"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {/* Multi-Step Book Appointment & Payment Gate Modal */}
@@ -663,7 +817,7 @@ export function AppointmentsView({
             </div>
 
             {selectedDoctorObj && (
-              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {selectedDoctorObj.department_name} · Fee:{' '}
                   <strong className="font-mono text-slate-900">
@@ -736,7 +890,7 @@ export function AppointmentsView({
 
             {/* Partial Payment / Advance Consultation Deposit */}
             <div className="p-3.5 bg-sky-50/70 border border-sky-100 rounded-lg space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <span className="text-xs font-semibold text-slate-800">
                     Advance Consultation Deposit
@@ -746,7 +900,7 @@ export function AppointmentsView({
                   </p>
                 </div>
                 {selectedDoctorObj && (
-                  <div className="text-right">
+                  <div className="sm:text-right">
                     <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
                       Doctor Fee
                     </div>
@@ -778,7 +932,7 @@ export function AppointmentsView({
                       className="w-full pl-7 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 mt-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <button
                       type="button"
                       onClick={() => setDepositAmount('100')}
@@ -855,18 +1009,18 @@ export function AppointmentsView({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={onCloseBookModal}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || !selectedSlot}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
               >
                 {Number(depositAmount) > 0 ? (
                   <>
@@ -883,7 +1037,7 @@ export function AppointmentsView({
 
         {bookingStep === 2 && (
           <form onSubmit={handleStep2PaymentSubmit} className="space-y-4">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div className="text-xs text-slate-500">Deposit Amount Due Now</div>
                 <div className="text-xl font-bold text-slate-900 font-mono">
@@ -896,7 +1050,7 @@ export function AppointmentsView({
                   </div>
                 )}
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <div className="text-xs font-medium text-slate-700">{paymentMethod}</div>
                 {selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee && (
                   <div className="text-[11px] text-amber-700 font-medium mt-0.5">
@@ -946,7 +1100,7 @@ export function AppointmentsView({
                     <div>
                       <div className="text-slate-500">Account Number</div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-mono font-semibold text-slate-900 select-all">
+                        <span className="font-mono font-semibold text-slate-900 select-all break-all">
                           {activeBank.account_number || activeBank.masked_account_number}
                         </span>
                         <button
@@ -957,7 +1111,7 @@ export function AppointmentsView({
                               'Account number'
                             )
                           }
-                          className="text-sky-700 hover:text-sky-900"
+                          className="text-sky-700 hover:text-sky-900 shrink-0"
                           title="Copy account number"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -967,14 +1121,14 @@ export function AppointmentsView({
                     <div>
                       <div className="text-slate-500">IFSC Code</div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-mono font-semibold text-slate-900 select-all">
+                        <span className="font-mono font-semibold text-slate-900 select-all break-all">
                           {activeBank.routing_or_ifsc || activeBank.masked_routing_or_ifsc}
                         </span>
                         {activeBank.routing_or_ifsc && (
                           <button
                             type="button"
                             onClick={() => copyText(activeBank.routing_or_ifsc || '', 'IFSC Code')}
-                            className="text-sky-700 hover:text-sky-900"
+                            className="text-sky-700 hover:text-sky-900 shrink-0"
                             title="Copy IFSC code"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -984,24 +1138,24 @@ export function AppointmentsView({
                     </div>
                     {activeBank.upi_id && (
                       <div className="sm:col-span-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-slate-500">Official Hospital UPI ID: </span>
-                          <span className="font-mono font-semibold text-sky-800 select-all">
+                          <span className="font-mono font-semibold text-sky-800 select-all break-all">
                             {activeBank.upi_id}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => copyText(activeBank.upi_id || '', 'UPI ID')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 hover:bg-slate-100 text-slate-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 hover:bg-slate-100 text-slate-700"
                           >
                             <Copy className="w-3 h-3" />
                             <span>Copy UPI</span>
                           </button>
                           <a
                             href={`upi://pay?pa=${encodeURIComponent(activeBank.upi_id)}&pn=${encodeURIComponent(activeBank.account_holder)}&am=${Number(depositAmount)}&cu=INR&tn=${encodeURIComponent('Hospital Consultation Deposit')}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
                           >
                             Pay {sym}{depositAmount} via UPI App
                           </a>
@@ -1050,11 +1204,11 @@ export function AppointmentsView({
               </label>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setBookingStep(1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -1062,7 +1216,7 @@ export function AppointmentsView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
               >
                 <span>{submitting ? 'Confirming...' : 'Verify Payment & Confirm Appointment'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1086,7 +1240,7 @@ export function AppointmentsView({
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <div className="text-slate-500">Appointment ID</div>
                 <div className="font-mono font-semibold text-slate-900 mt-0.5">
@@ -1120,7 +1274,7 @@ export function AppointmentsView({
               )}
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2">
               {confirmedAppt.bill_id ? (
                 <button
                   type="button"
@@ -1130,18 +1284,18 @@ export function AppointmentsView({
                       `MediCare-Invoice-${confirmedAppt.bill_code}.pdf`
                     ).catch((e) => onNotify(e.message, 'error'))
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-sky-700 border border-sky-200 rounded-lg hover:bg-sky-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-sky-700 border border-sky-200 rounded-lg hover:bg-sky-50"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Receipt PDF</span>
                 </button>
               ) : (
-                <span />
+                <span className="hidden sm:inline" />
               )}
               <button
                 type="button"
                 onClick={onCloseBookModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
               >
                 <span>Continue to Appointments</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1161,14 +1315,14 @@ export function AppointmentsView({
       >
         {payingAppt && (
           <form onSubmit={handleSettleExistingBill} className="space-y-4">
-            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between text-xs">
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <div>
                 <div className="text-slate-500">Appointment</div>
                 <div className="font-semibold text-slate-900">
                   {payingAppt.doctor_name} · {payingAppt.appointment_date} {payingAppt.time_slot}
                 </div>
               </div>
-              <div className="text-right font-mono">
+              <div className="sm:text-right font-mono">
                 <div className="text-slate-500">
                   Paid: {sym}
                   {payingAppt.bill_paid_amount || 0} / {sym}
@@ -1189,7 +1343,7 @@ export function AppointmentsView({
 
             {bankAccounts.length > 0 && (
               <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2.5 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                     <Landmark className="w-3.5 h-3.5 text-sky-700" />
                     <span>Hospital Bank Account</span>
@@ -1216,7 +1370,7 @@ export function AppointmentsView({
                         {activeSettleBank.bank_name} ({activeSettleBank.account_holder})
                       </span>
                     </div>
-                    <div>
+                    <div className="break-all">
                       <span className="text-slate-500 font-sans">A/C: </span>
                       <span className="font-semibold select-all">
                         {activeSettleBank.account_number || activeSettleBank.masked_account_number}
@@ -1227,8 +1381,8 @@ export function AppointmentsView({
                       </span>
                     </div>
                     {activeSettleBank.upi_id && (
-                      <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                        <span>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                        <span className="break-all">
                           <span className="text-slate-500 font-sans">UPI ID: </span>
                           <span className="font-semibold text-sky-800 select-all">
                             {activeSettleBank.upi_id}
@@ -1236,7 +1390,7 @@ export function AppointmentsView({
                         </span>
                         <a
                           href={`upi://pay?pa=${encodeURIComponent(activeSettleBank.upi_id)}&pn=${encodeURIComponent(activeSettleBank.account_holder)}&am=${Number(settleAmount) || 0}&cu=INR&tn=${encodeURIComponent(payingAppt.bill_code || 'Invoice Payment')}`}
-                          className="font-sans px-2 py-0.5 bg-sky-600 text-white rounded text-[11px] hover:bg-sky-700"
+                          className="font-sans inline-flex items-center justify-center px-2.5 py-1 bg-sky-600 text-white rounded text-[11px] hover:bg-sky-700 whitespace-nowrap w-fit"
                         >
                           Pay via UPI App
                         </a>
@@ -1316,18 +1470,18 @@ export function AppointmentsView({
               </span>
             </label>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPayingAppt(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
               >
                 {submitting ? 'Submitting...' : 'Submit Payment & Continue'}
               </button>
@@ -1406,18 +1560,18 @@ export function AppointmentsView({
               />
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setActiveAppt(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
               >
                 {submitting ? 'Saving...' : 'Save Clinical Record'}
               </button>

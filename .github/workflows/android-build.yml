@@ -1,0 +1,77 @@
+name: Build Android APK & AAB (Play Store)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Live backend URL (e.g. https://your-app.onrender.com)'
+        required: true
+        default: 'https://ais-pre-bqo4i2pzyevhjbi3itlodi-373710342710.asia-southeast1.run.app'
+      version_code:
+        description: 'Android versionCode (positive integer, increment for each Play Store upload)'
+        required: true
+        default: '1'
+      version_name:
+        description: 'Android versionName (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies, build web bundle, and prepare Android project
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url }}
+          ANDROID_VERSION_CODE: ${{ github.event.inputs.version_code }}
+          ANDROID_VERSION_NAME: ${{ github.event.inputs.version_name }}
+        run: |
+          npm install --include=dev
+          npm run build
+          npm run android:init
+
+      - name: Build Debug APK & Signed Release AAB
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            trap 'rm -f release-keystore.jks' EXIT
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release-keystore.jks
+            ./gradlew assembleDebug bundleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/release-keystore.jks" \
+              -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+            rm -f release-keystore.jks
+            jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not configured. app-release.aab will be UNSIGNED and cannot be uploaded to Google Play Store."
+            ./gradlew assembleDebug bundleRelease
+          fi
+
+      - name: Upload APK & Play Store AAB Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: siva-hospital-android-builds
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab

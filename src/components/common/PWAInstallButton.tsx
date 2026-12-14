@@ -15,10 +15,11 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium text-sky-800 hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>Install App</span>
+        <span className="sm:hidden">Install</span>
+        <span className="hidden sm:inline">Install App</span>
       </button>
     );
   }
@@ -29,10 +30,11 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
         >
           <Smartphone className="w-3.5 h-3.5" />
-          <span>Install App</span>
+          <span className="sm:hidden">Install</span>
+          <span className="hidden sm:inline">Install App</span>
         </button>
 
         {showIOSGuide && (
@@ -43,7 +45,7 @@ export const PWAInstallButton: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 text-slate-400 hover:text-slate-700 rounded-md"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-md"
                   aria-label="Close guide"
                 >
                   <X className="w-4 h-4" />
@@ -57,7 +59,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-lg bg-sky-600 py-2 text-sm font-medium text-white hover:bg-sky-700 transition-colors"
+                className="mt-5 w-full rounded-lg bg-sky-600 py-2.5 text-sm font-medium text-white hover:bg-sky-700 transition-colors"
               >
                 Done
               </button>
@@ -77,7 +79,7 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-amber-600 px-3 py-2 text-xs font-medium text-white shadow-lg">
+    <div className="fixed bottom-16 lg:bottom-4 left-4 right-4 sm:right-auto z-50 flex items-center justify-center sm:justify-start gap-2 rounded-lg bg-amber-600 px-3 py-2 text-xs font-medium text-white shadow-lg">
       <span>Offline Mode — Cached views are available.</span>
     </div>
   );

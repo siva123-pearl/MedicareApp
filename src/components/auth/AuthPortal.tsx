@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, KeyRound, ShieldCheck, UserPlus } from 'lucide-react';
 import { apiRequest, setAuthToken } from '../../lib/api';
 import type { AuthUser, HospitalSettings } from '../../types/medicare';
+import { PrivacyPolicyModal } from '../common/PrivacyPolicyModal';
 import { MediCareLogo } from '../ui/Primitives';
 
 interface AuthPortalProps {
@@ -10,12 +11,15 @@ interface AuthPortalProps {
   hospitalName: string;
   initialMode?: AuthMode;
   onBackToHome?: () => void;
-  onAuthenticated: (payload: {
-    user: AuthUser;
-    doctorProfile: any;
-    patientProfile: any;
-    hospitalSettings: HospitalSettings;
-  }) => void;
+  onAuthenticated: (
+    payload: {
+      user: AuthUser;
+      doctorProfile: any;
+      patientProfile: any;
+      hospitalSettings: HospitalSettings;
+    },
+    isNewPatientRegistration?: boolean
+  ) => void;
 }
 
 type AuthMode = 'setup-admin' | 'login' | 'register' | 'forgot' | 'reset';
@@ -56,6 +60,7 @@ export function AuthPortal({
   const [sampleStaffPassword, setSampleStaffPassword] = useState('');
 
   const [imgError, setImgError] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,7 +149,7 @@ export function AuthPortal({
         }),
       });
       setAuthToken(data.token);
-      onAuthenticated(data);
+      onAuthenticated(data, true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.');
     } finally {
@@ -241,29 +246,40 @@ export function AuthPortal({
       </div>
 
       {/* Right Interactive Auth Panel */}
-      <div className="lg:col-span-6 flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 bg-white">
+      <div className="lg:col-span-6 flex flex-col justify-center px-4 py-6 sm:px-12 lg:px-16 bg-white">
         <div className="w-full max-w-md mx-auto">
-          <div className="flex items-center justify-between gap-3">
-            <MediCareLogo />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <MediCareLogo />
+              {onBackToHome && (
+                <button
+                  type="button"
+                  onClick={onBackToHome}
+                  className="sm:hidden px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap"
+                >
+                  Back to Home
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               {onBackToHome && (
                 <button
                   type="button"
                   onClick={onBackToHome}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap"
+                  className="hidden sm:inline-flex px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg whitespace-nowrap"
                 >
                   Back to Home
                 </button>
               )}
               {!needsAdminSetup && (
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => {
                       setMode('login');
                       setError(null);
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'login' || mode === 'forgot' || mode === 'reset'
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -277,7 +293,7 @@ export function AuthPortal({
                       setMode('register');
                       setError(null);
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
                       mode === 'register'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -576,7 +592,7 @@ export function AuthPortal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
                     Date of Birth
@@ -796,8 +812,25 @@ export function AuthPortal({
               </button>
             </form>
           )}
+
+          <div className="mt-8 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>{hospitalName || 'Siva Hospital'} — MediCare HMS</span>
+            <button
+              type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="font-medium text-sky-700 hover:underline"
+            >
+              Privacy Policy &amp; Data Deletion
+            </button>
+          </div>
         </div>
       </div>
+
+      <PrivacyPolicyModal
+        open={privacyOpen}
+        onClose={() => setPrivacyOpen(false)}
+        hospitalName={hospitalName}
+      />
     </div>
   );
 }

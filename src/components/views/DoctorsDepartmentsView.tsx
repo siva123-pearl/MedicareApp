@@ -220,12 +220,12 @@ export function DoctorsDepartmentsView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+        <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-fit">
           <button
             type="button"
             onClick={() => setTab('doctors')}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'doctors' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -234,7 +234,7 @@ export function DoctorsDepartmentsView({
           <button
             type="button"
             onClick={() => setTab('departments')}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'departments' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
@@ -243,11 +243,11 @@ export function DoctorsDepartmentsView({
         </div>
 
         {tab === 'doctors' ? (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <select
               value={filterDept}
               onChange={(e) => setFilterDept(e.target.value)}
-              className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
             >
               <option value="">All Departments</option>
               {departments.map((dep) => (
@@ -256,7 +256,7 @@ export function DoctorsDepartmentsView({
                 </option>
               ))}
             </select>
-            <div className="relative w-56">
+            <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
@@ -270,7 +270,7 @@ export function DoctorsDepartmentsView({
               <button
                 type="button"
                 onClick={openNewDoctor}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Doctor</span>
@@ -286,7 +286,7 @@ export function DoctorsDepartmentsView({
                 setDeptForm({ name: '', description: '', head_doctor_name: '', floor_wing: '' });
                 setDeptModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap w-fit"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Department</span>
@@ -420,7 +420,7 @@ export function DoctorsDepartmentsView({
                   {dep.description || 'Clinical specialty department.'}
                 </p>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-100 text-xs">
                 <div className="text-slate-600">
                   Head: <span className="font-medium text-slate-900">{dep.head_doctor_name || 'TBA'}</span>{' '}
                   · <span className="font-mono tabular-nums">{dep.doctor_count ?? 0}</span> active doctors
@@ -548,7 +548,7 @@ export function DoctorsDepartmentsView({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 Qualification
@@ -623,18 +623,18 @@ export function DoctorsDepartmentsView({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setDocModalOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
             >
               {submitting ? 'Saving...' : editingDoc ? 'Save Physician' : 'Add Physician'}
             </button>
@@ -697,18 +697,18 @@ export function DoctorsDepartmentsView({
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setDeptModalOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
             >
               {submitting ? 'Saving...' : editingDept ? 'Update Department' : 'Create Department'}
             </button>

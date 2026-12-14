@@ -1,0 +1,11 @@
+{
+  "appId": "com.sivahospital.medicare",
+  "appName": "Siva Hospital",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

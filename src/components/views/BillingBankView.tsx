@@ -272,31 +272,31 @@ export function BillingBankView({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-fit">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+        <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-fit">
           <button
             type="button"
             onClick={() => setTab('bills')}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'bills' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Invoices & Billing ({bills.length})
+            Invoices<span className="hidden sm:inline"> &amp; Billing</span> ({bills.length})
           </button>
           <button
             type="button"
             onClick={() => setTab('banks')}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-center ${
               tab === 'banks' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
             }`}
           >
-            Hospital Bank Accounts ({bankAccounts.length})
+            <span className="hidden sm:inline">Hospital </span>Bank Accounts ({bankAccounts.length})
           </button>
         </div>
 
         {tab === 'bills' ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
               {['All', 'Unpaid', 'Partially Paid', 'Paid'].map((st) => (
                 <button
                   key={st}
@@ -310,7 +310,7 @@ export function BillingBankView({
                 </button>
               ))}
             </div>
-            <div className="relative w-52">
+            <div className="relative w-full sm:w-52">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
@@ -324,7 +324,7 @@ export function BillingBankView({
               <button
                 type="button"
                 onClick={onOpenBillModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
               >
                 <Receipt className="w-3.5 h-3.5" />
                 <span>Create Bill</span>
@@ -349,7 +349,7 @@ export function BillingBankView({
                 });
                 setBankModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap w-fit"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Bank Account</span>
@@ -369,103 +369,204 @@ export function BillingBankView({
             onAction={canCreateBill ? onOpenBillModal : undefined}
           />
         ) : (
-          <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                  <th className="py-3 px-4">Invoice ID</th>
-                  <th className="py-3 px-4">Patient</th>
-                  <th className="py-3 px-4 text-right">Total</th>
-                  <th className="py-3 px-4 text-right">Paid</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredBills.map((bill) => (
-                  <tr key={bill.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4">
-                      <div className="font-mono text-xs font-medium text-slate-900">
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {filteredBills.map((bill) => (
+                <div
+                  key={bill.id}
+                  className="bg-white border border-slate-200 rounded-lg p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-semibold text-slate-900">
                         {bill.bill_code}
                       </div>
+                      <div className="text-sm font-semibold text-slate-900 mt-0.5 truncate">
+                        {bill.patient_name}
+                      </div>
                       <div className="text-xs text-slate-500">
-                        {String(bill.created_at).slice(0, 10)} · {bill.payment_method}
+                        {bill.patient_code} · {String(bill.created_at).slice(0, 10)} ·{' '}
+                        {bill.payment_method}
                       </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-medium text-slate-900">{bill.patient_name}</div>
-                      <div className="text-xs font-mono text-slate-500">{bill.patient_code}</div>
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                      {sym}
-                      {bill.total_amount.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-xs text-slate-700 tabular-nums">
-                      {sym}
-                      {bill.paid_amount.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4">
+                    </div>
+                    <div className="shrink-0">
                       <StatusIndicator status={bill.payment_status} />
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            downloadAuthorizedPdf(
-                              `/api/bills/${bill.id}/invoice`,
-                              `MediCare-Invoice-${bill.bill_code}.pdf`
-                            ).catch((e) => onNotify(e.message, 'error'))
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>PDF</span>
-                        </button>
-                        {user.role === 'patient' && bill.payment_status !== 'Paid' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const rem = Math.max(
-                                0,
-                                Math.round((bill.total_amount - bill.paid_amount) * 100) / 100
-                              );
-                              setClientPayBill(bill);
-                              setClientPayAmount(String(rem));
-                              setClientPayMethod('UPI');
-                              setClientPayRef('');
-                              setClientPayBankId(
-                                bankAccounts[0] ? String(bankAccounts[0].id) : ''
-                              );
-                              setClientPayConfirmed(false);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
-                          >
-                            <CreditCard className="w-3 h-3" />
-                            <span>Pay Now</span>
-                          </button>
-                        )}
-                        {canCreateBill && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentBill(bill);
-                              setPaymentAmount(String(bill.total_amount));
-                              setPaymentMethod(bill.payment_method);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
-                          >
-                            <CreditCard className="w-3 h-3" />
-                            <span>Payment</span>
-                          </button>
-                        )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                    <div>
+                      <div className="text-slate-400">Total Amount</div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums mt-0.5">
+                        {sym}
+                        {bill.total_amount.toFixed(2)}
                       </div>
-                    </td>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Paid Amount</div>
+                      <div className="font-mono font-semibold text-emerald-700 tabular-nums mt-0.5">
+                        {sym}
+                        {bill.paid_amount.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadAuthorizedPdf(
+                          `/api/bills/${bill.id}/invoice`,
+                          `MediCare-Invoice-${bill.bill_code}.pdf`
+                        ).catch((e) => onNotify(e.message, 'error'))
+                      }
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>PDF</span>
+                    </button>
+                    {user.role === 'patient' && bill.payment_status !== 'Paid' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const rem = Math.max(
+                            0,
+                            Math.round((bill.total_amount - bill.paid_amount) * 100) / 100
+                          );
+                          setClientPayBill(bill);
+                          setClientPayAmount(String(rem));
+                          setClientPayMethod('UPI');
+                          setClientPayRef('');
+                          setClientPayBankId(
+                            bankAccounts[0] ? String(bankAccounts[0].id) : ''
+                          );
+                          setClientPayConfirmed(false);
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                      >
+                        <CreditCard className="w-3 h-3" />
+                        <span>Pay Now</span>
+                      </button>
+                    )}
+                    {canCreateBill && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentBill(bill);
+                          setPaymentAmount(String(bill.total_amount));
+                          setPaymentMethod(bill.payment_method);
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                      >
+                        <CreditCard className="w-3 h-3" />
+                        <span>Payment</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block bg-white border border-slate-200 rounded-lg overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <th className="py-3 px-4">Invoice ID</th>
+                    <th className="py-3 px-4">Patient</th>
+                    <th className="py-3 px-4 text-right">Total</th>
+                    <th className="py-3 px-4 text-right">Paid</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredBills.map((bill) => (
+                    <tr key={bill.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4">
+                        <div className="font-mono text-xs font-medium text-slate-900">
+                          {bill.bill_code}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {String(bill.created_at).slice(0, 10)} · {bill.payment_method}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-slate-900">{bill.patient_name}</div>
+                        <div className="text-xs font-mono text-slate-500">{bill.patient_code}</div>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                        {sym}
+                        {bill.total_amount.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-xs text-slate-700 tabular-nums">
+                        {sym}
+                        {bill.paid_amount.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <StatusIndicator status={bill.payment_status} />
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadAuthorizedPdf(
+                                `/api/bills/${bill.id}/invoice`,
+                                `MediCare-Invoice-${bill.bill_code}.pdf`
+                              ).catch((e) => onNotify(e.message, 'error'))
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>PDF</span>
+                          </button>
+                          {user.role === 'patient' && bill.payment_status !== 'Paid' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const rem = Math.max(
+                                  0,
+                                  Math.round((bill.total_amount - bill.paid_amount) * 100) / 100
+                                );
+                                setClientPayBill(bill);
+                                setClientPayAmount(String(rem));
+                                setClientPayMethod('UPI');
+                                setClientPayRef('');
+                                setClientPayBankId(
+                                  bankAccounts[0] ? String(bankAccounts[0].id) : ''
+                                );
+                                setClientPayConfirmed(false);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            >
+                              <CreditCard className="w-3 h-3" />
+                              <span>Pay Now</span>
+                            </button>
+                          )}
+                          {canCreateBill && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPaymentBill(bill);
+                                setPaymentAmount(String(bill.total_amount));
+                                setPaymentMethod(bill.payment_method);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+                            >
+                              <CreditCard className="w-3 h-3" />
+                              <span>Payment</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )
       ) : (
         <div className="space-y-4">
@@ -504,22 +605,22 @@ export function BillingBankView({
                       <Landmark className="w-4 h-4 text-sky-600 shrink-0 mt-1" />
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                       <div>
                         <div className="text-slate-500">Account Number</div>
-                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all">
+                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all break-all">
                           {acc.account_number || acc.masked_account_number}
                         </div>
                       </div>
                       <div>
                         <div className="text-slate-500">IFSC Code</div>
-                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all">
+                        <div className="font-mono font-medium text-slate-900 mt-0.5 select-all break-all">
                           {acc.routing_or_ifsc || acc.masked_routing_or_ifsc}
                         </div>
                       </div>
                       <div>
                         <div className="text-slate-500">UPI ID / VPA</div>
-                        <div className="font-mono font-medium text-sky-700 mt-0.5 select-all">
+                        <div className="font-mono font-medium text-sky-700 mt-0.5 select-all break-all">
                           {acc.upi_id || 'Not configured'}
                         </div>
                       </div>
@@ -748,18 +849,18 @@ export function BillingBankView({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
             <button
               type="button"
               onClick={onCloseBillModal}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
             >
               {submitting ? 'Generating...' : 'Issue Invoice'}
             </button>
@@ -806,18 +907,18 @@ export function BillingBankView({
               <option>Insurance</option>
             </select>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
             <button
               type="button"
               onClick={() => setPaymentBill(null)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700"
             >
               {submitting ? 'Updating...' : 'Save Payment'}
             </button>
@@ -841,7 +942,7 @@ export function BillingBankView({
           <form onSubmit={handleClientPayInvoice} className="space-y-4">
             {bankAccounts.length > 0 && (
               <div className="p-3.5 bg-sky-50/70 border border-sky-200 rounded-lg space-y-2 text-xs">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                     <Landmark className="w-3.5 h-3.5 text-sky-700" />
                     <span>Original Hospital Bank Account</span>
@@ -865,14 +966,14 @@ export function BillingBankView({
                     bankAccounts.find((b) => String(b.id) === clientPayBankId) || bankAccounts[0];
                   if (!chosen) return null;
                   return (
-                    <div className="bg-white border border-sky-100 rounded p-2.5 space-y-1 font-mono text-[11px]">
+                    <div className="bg-white border border-sky-100 rounded p-2.5 space-y-1.5 font-mono text-[11px]">
                       <div>
                         <span className="text-slate-500 font-sans">Bank: </span>
                         <span className="font-semibold text-slate-900">
                           {chosen.bank_name} ({chosen.account_holder})
                         </span>
                       </div>
-                      <div>
+                      <div className="break-all">
                         <span className="text-slate-500 font-sans">A/C: </span>
                         <span className="font-semibold select-all">
                           {chosen.account_number || chosen.masked_account_number}
@@ -883,8 +984,8 @@ export function BillingBankView({
                         </span>
                       </div>
                       {chosen.upi_id && (
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                          <span>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                          <span className="break-all">
                             <span className="text-slate-500 font-sans">UPI ID: </span>
                             <span className="font-semibold text-sky-800 select-all">
                               {chosen.upi_id}
@@ -892,7 +993,7 @@ export function BillingBankView({
                           </span>
                           <a
                             href={`upi://pay?pa=${encodeURIComponent(chosen.upi_id)}&pn=${encodeURIComponent(chosen.account_holder)}&am=${Number(clientPayAmount) || 0}&cu=INR&tn=${encodeURIComponent(clientPayBill.bill_code)}`}
-                            className="font-sans px-2 py-0.5 bg-sky-600 text-white rounded text-[11px] hover:bg-sky-700"
+                            className="font-sans inline-flex items-center justify-center px-2.5 py-1 bg-sky-600 text-white rounded text-[11px] hover:bg-sky-700 whitespace-nowrap w-fit"
                           >
                             Pay via UPI App
                           </a>
@@ -970,18 +1071,18 @@ export function BillingBankView({
               </span>
             </label>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setClientPayBill(null)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
               >
                 {submitting ? 'Processing...' : 'Submit Payment & Continue'}
               </button>
@@ -1063,14 +1164,14 @@ export function BillingBankView({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">SWIFT</label>
               <input
                 type="text"
                 value={bankForm.swift_code}
                 onChange={(e) => setBankForm({ ...bankForm, swift_code: e.target.value })}
-                className="w-full px-2.5 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
               />
             </div>
             <div>
@@ -1079,7 +1180,7 @@ export function BillingBankView({
                 type="text"
                 value={bankForm.branch_name}
                 onChange={(e) => setBankForm({ ...bankForm, branch_name: e.target.value })}
-                className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
             </div>
             <div>
@@ -1088,23 +1189,23 @@ export function BillingBankView({
                 type="text"
                 value={bankForm.account_type}
                 onChange={(e) => setBankForm({ ...bankForm, account_type: e.target.value })}
-                className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setBankModalOpen(false)}
-              className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
             >
               {submitting ? 'Saving...' : editingBank ? 'Update Account' : 'Add Account'}
             </button>

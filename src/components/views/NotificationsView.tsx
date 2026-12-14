@@ -85,7 +85,7 @@ export function NotificationsView({
       {user.role === 'admin' && (
         <form
           onSubmit={handleAnnounce}
-          className="bg-white border border-slate-200 rounded-lg p-5 space-y-3"
+          className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 space-y-3"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Megaphone className="w-4 h-4 text-sky-600" />
@@ -127,7 +127,7 @@ export function NotificationsView({
             <button
               type="submit"
               disabled={sending}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
+              className="w-full sm:w-auto px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 whitespace-nowrap"
             >
               {sending ? 'Publishing...' : 'Send Announcement'}
             </button>
@@ -135,7 +135,7 @@ export function NotificationsView({
         </form>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <Bell className="w-4 h-4 text-slate-500" />
           <span>Activity & Alerts</span>
@@ -164,12 +164,12 @@ export function NotificationsView({
           {notifications.map((n) => (
             <div
               key={n.id}
-              className={`p-4 flex items-start justify-between gap-4 ${
+              className={`p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 ${
                 n.is_read === 0 ? 'bg-sky-50/40' : ''
               }`}
             >
-              <div>
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                   <span className="capitalize font-medium text-sky-700">{n.category}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">{String(n.created_at).slice(0, 16)}</span>
@@ -183,7 +183,7 @@ export function NotificationsView({
                 <button
                   type="button"
                   onClick={() => handleMarkRead(n.id)}
-                  className="px-2.5 py-1 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-white whitespace-nowrap shrink-0"
+                  className="self-start px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-white whitespace-nowrap shrink-0"
                 >
                   Mark Read
                 </button>

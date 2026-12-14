@@ -17,6 +17,13 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path}`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -29,7 +36,7 @@ export async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${authToken}`);
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiUrl(path), {
     ...options,
     headers,
   });
@@ -57,7 +64,7 @@ export async function downloadAuthorizedPdf(
   if (authToken) {
     headers.set('Authorization', `Bearer ${authToken}`);
   }
-  const res = await fetch(url, { headers });
+  const res = await fetch(resolveApiUrl(url), { headers });
   if (!res.ok) {
     let errMsg = 'Unable to generate PDF invoice.';
     try {

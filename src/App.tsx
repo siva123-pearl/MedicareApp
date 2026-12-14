@@ -116,18 +116,26 @@ export default function App() {
     }
   };
 
-  const handleAuthenticated = (payload: {
-    user: AuthUser;
-    doctorProfile: Doctor | null;
-    patientProfile: Patient | null;
-    hospitalSettings: HospitalSettings;
-  }) => {
+  const handleAuthenticated = (
+    payload: {
+      user: AuthUser;
+      doctorProfile: Doctor | null;
+      patientProfile: Patient | null;
+      hospitalSettings: HospitalSettings;
+    },
+    isNewPatientRegistration = false
+  ) => {
     setUser(payload.user);
     setDoctorProfile(payload.doctorProfile);
     setPatientProfile(payload.patientProfile);
     setHospitalSettings(payload.hospitalSettings);
     setAuthViewMode(null);
-    setActiveSection('overview');
+    if (isNewPatientRegistration && payload.user.role === 'patient') {
+      setActiveSection('appointments');
+      setBookModalOpen(true);
+    } else {
+      setActiveSection('overview');
+    }
     apiRequest<{ unreadCount: number }>('/api/notifications')
       .then((r) => setUnreadNotifications(r.unreadCount))
       .catch(() => {});
@@ -182,7 +190,7 @@ export default function App() {
           <div
             role="status"
             aria-live="polite"
-            className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg border text-xs font-medium max-w-sm ${
+            className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 px-4 py-3 rounded-lg shadow-lg border text-xs font-medium sm:max-w-sm ${
               toast.type === 'error'
                 ? 'bg-rose-50 border-rose-200 text-rose-900'
                 : 'bg-slate-900 border-slate-800 text-white'
@@ -331,6 +339,7 @@ export default function App() {
             patientProfile={patientProfile}
             hospitalSettings={hospitalSettings}
             onRefreshSession={refreshSession}
+            onAccountDeleted={handleLogout}
             onNotify={notify}
           />
         )}
@@ -340,7 +349,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg border text-xs font-medium max-w-sm ${
+          className={`fixed bottom-16 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 px-4 py-3 rounded-lg shadow-lg border text-xs font-medium sm:max-w-sm ${
             toast.type === 'error'
               ? 'bg-rose-50 border-rose-200 text-rose-900'
               : 'bg-slate-900 border-slate-800 text-white'

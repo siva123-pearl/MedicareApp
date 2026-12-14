@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   Copy,
   Landmark,
+  LogIn,
   Search,
   Stethoscope,
+  UserPlus,
 } from 'lucide-react';
 import { apiRequest, setAuthToken } from '../../lib/api';
 import type {
@@ -29,12 +31,15 @@ interface DirectHomeViewProps {
   doctors: Doctor[];
   bankAccounts: BankAccount[];
   onOpenAuth: (mode: 'login' | 'register' | 'setup-admin') => void;
-  onAuthenticated: (payload: {
-    user: AuthUser;
-    doctorProfile: any;
-    patientProfile: any;
-    hospitalSettings: HospitalSettings;
-  }) => void;
+  onAuthenticated: (
+    payload: {
+      user: AuthUser;
+      doctorProfile: any;
+      patientProfile: any;
+      hospitalSettings: HospitalSettings;
+    },
+    isNewPatientRegistration?: boolean
+  ) => void;
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }
 
@@ -69,7 +74,15 @@ export function DirectHomeView({
   const [selectedBankId, setSelectedBankId] = useState<string>('');
   const [paymentReference, setPaymentReference] = useState('');
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
-  const [bookingStep, setBookingStep] = useState<1 | 2 | 3>(1);
+  const [bookingStep, setBookingStep] = useState<1 | 2 | 3 | 4>(1);
+  const [modalAuthMode, setModalAuthMode] = useState<'register' | 'login'>('register');
+  const [registeredAuth, setRegisteredAuth] = useState<{
+    token: string;
+    user: AuthUser;
+    doctorProfile: any;
+    patientProfile: any;
+    hospitalSettings: HospitalSettings;
+  } | null>(null);
   const [confirmedResult, setConfirmedResult] = useState<{
     authData: {
       token: string;
@@ -125,7 +138,7 @@ export function DirectHomeView({
       setSelectedDeptId(String(doctors[0].department_id));
       setSelectedDoctorId(String(doctors[0].id));
     }
-    setBookingStep(1);
+    setBookingStep(registeredAuth ? 2 : 1);
     setPaymentReference('');
     setPaymentConfirmed(false);
     setConfirmedResult(null);
@@ -135,22 +148,60 @@ export function DirectHomeView({
   const activeBank =
     bankAccounts.find((b) => String(b.id) === selectedBankId) || bankAccounts[0] || null;
 
-  const submitBookingAndRegister = async () => {
+  const handleStep1RegisterOrLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (registeredAuth) {
+      setBookingStep(2);
+      return;
+    }
     setSubmitting(true);
     try {
+      const endpoint = modalAuthMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload =
+        modalAuthMode === 'register'
+          ? patientForm
+          : { email: patientForm.email, password: patientForm.password };
       const authData = await apiRequest<{
         token: string;
         user: AuthUser;
         doctorProfile: any;
         patientProfile: any;
         hospitalSettings: HospitalSettings;
-      }>('/api/auth/register', {
+      }>(endpoint, {
         method: 'POST',
-        body: JSON.stringify(patientForm),
+        body: JSON.stringify(payload),
       });
 
       setAuthToken(authData.token);
+      setRegisteredAuth(authData);
+      setBookingStep(2);
+      onNotify(
+        modalAuthMode === 'register'
+          ? 'Patient account registered! Now choose your doctor and appointment slot.'
+          : 'Signed in! Now choose your appointment slot.'
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : modalAuthMode === 'register'
+            ? 'Unable to register patient account.'
+            : 'Unable to sign in.',
+        'error'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
+  const submitAppointmentBooking = async () => {
+    if (!registeredAuth) {
+      setBookingStep(1);
+      onNotify('Please register or sign in first before booking an appointment.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
       const depVal = Number(depositAmount) || 0;
       const aptRes = await apiRequest<{ appointment: Appointment }>('/api/appointments', {
         method: 'POST',
@@ -167,12 +218,12 @@ export function DirectHomeView({
         }),
       });
 
-      setConfirmedResult({ authData, appointment: aptRes.appointment });
-      setBookingStep(3);
+      setConfirmedResult({ authData: registeredAuth, appointment: aptRes.appointment });
+      setBookingStep(4);
       onNotify(
         depVal > 0
           ? `Payment of ${sym}${depVal} verified and appointment confirmed.`
-          : 'Account created and appointment scheduled.'
+          : 'Appointment scheduled successfully.'
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to complete booking.', 'error');
@@ -181,17 +232,17 @@ export function DirectHomeView({
     }
   };
 
-  const handleQuickStep1Submit = async (e: React.FormEvent) => {
+  const handleStep2BookDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDoctorId || !selectedSlot) {
       onNotify('Please select a physician and an open time slot.', 'error');
       return;
     }
     if ((Number(depositAmount) || 0) > 0) {
-      setBookingStep(2);
+      setBookingStep(3);
       return;
     }
-    await submitBookingAndRegister();
+    await submitAppointmentBooking();
   };
 
   const handleCompletePaymentStep = async (e: React.FormEvent) => {
@@ -204,7 +255,7 @@ export function DirectHomeView({
       onNotify('Please confirm that you have completed the payment.', 'error');
       return;
     }
-    await submitBookingAndRegister();
+    await submitAppointmentBooking();
   };
 
   const copyText = (value: string, label: string) => {
@@ -232,7 +283,7 @@ export function DirectHomeView({
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
         <a href="#top" className="whitespace-nowrap shrink-0">
           <MediCareLogo />
         </a>
@@ -266,14 +317,17 @@ export function DirectHomeView({
           </button>
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <PWAInstallButton />
           <button
             type="button"
             onClick={() => onOpenAuth(needsAdminSetup ? 'setup-admin' : 'login')}
-            className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
+            className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
           >
-            {needsAdminSetup ? 'Admin Setup / Sign In' : 'Sign In'}
+            <span className="sm:hidden">{needsAdminSetup ? 'Setup' : 'Sign In'}</span>
+            <span className="hidden sm:inline">
+              {needsAdminSetup ? 'Admin Setup / Sign In' : 'Sign In'}
+            </span>
           </button>
         </div>
       </header>
@@ -286,12 +340,12 @@ export function DirectHomeView({
 
       {/* Hero Split */}
       <section id="top" className="bg-white border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-stretch">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-7 sm:py-10 lg:py-14 grid lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
             <div className="text-xs font-medium text-emerald-700">
               {hospitalSettings.hospital_tagline || 'Clinical Excellence & Compassionate Care'}
             </div>
-            <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight text-balance">
+            <h1 className="mt-2 text-2xl sm:text-4xl font-semibold text-slate-900 tracking-tight text-balance">
               {hospitalSettings.hospital_name}
             </h1>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
@@ -300,13 +354,13 @@ export function DirectHomeView({
               your outpatient visit directly—or sign in for Doctor, Receptionist, and Admin tools.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() =>
                   doctors.length > 0 ? openBookWithDoctor() : onOpenAuth('register')
                 }
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap"
               >
                 <CalendarPlus className="w-4 h-4" />
                 <span>Book Appointment</span>
@@ -314,35 +368,35 @@ export function DirectHomeView({
               <button
                 type="button"
                 onClick={() => onOpenAuth('login')}
-                className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
               >
                 Staff & Patient Sign In
               </button>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-slate-100 grid grid-cols-3 gap-4 text-xs">
+            <div className="mt-7 pt-5 border-t border-slate-100 grid grid-cols-3 gap-2.5 sm:gap-4 text-[11px] sm:text-xs">
               <div>
-                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-sm sm:text-base">
                   {departments.length}
                 </div>
-                <div className="text-slate-500 mt-0.5">Clinical Departments</div>
+                <div className="text-slate-500 mt-0.5 leading-snug">Clinical Departments</div>
               </div>
               <div>
-                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-sm sm:text-base">
                   {doctors.length}
                 </div>
-                <div className="text-slate-500 mt-0.5">Active Specialists</div>
+                <div className="text-slate-500 mt-0.5 leading-snug">Active Specialists</div>
               </div>
               <div>
-                <div className="font-semibold text-slate-900 font-mono tabular-nums text-base">
+                <div className="font-semibold text-slate-900 font-mono tabular-nums text-sm sm:text-base">
                   {sym} INR
                 </div>
-                <div className="text-slate-500 mt-0.5">Transparent Billing</div>
+                <div className="text-slate-500 mt-0.5 leading-snug">Transparent Billing</div>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[260px]">
+          <div className="lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[200px] sm:min-h-[260px]">
             {!imgError ? (
               <img
                 src="/src/assets/images/medicare_hospital_lobby_1796875007401.jpg"
@@ -406,11 +460,11 @@ export function DirectHomeView({
                 Consultation fees, schedules, and direct booking.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
               <select
                 value={filterDept}
                 onChange={(e) => setFilterDept(e.target.value)}
-                className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg"
               >
                 <option value="">All Departments</option>
                 {departments.map((d) => (
@@ -419,7 +473,7 @@ export function DirectHomeView({
                   </option>
                 ))}
               </select>
-              <div className="relative w-56">
+              <div className="relative w-full sm:w-56">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
@@ -502,7 +556,7 @@ export function DirectHomeView({
         </section>
       </main>
 
-      <footer className="bg-white border-t border-slate-200 py-5 px-4 sm:px-8 text-xs text-slate-500">
+      <footer className="bg-white border-t border-slate-200 py-5 px-4 sm:px-8 text-xs text-slate-500 text-center sm:text-left">
         <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             {hospitalSettings.hospital_name} · {hospitalSettings.hospital_address}
@@ -513,35 +567,46 @@ export function DirectHomeView({
         </div>
       </footer>
 
-      {/* Multi-Step Patient Registration + Payment Gate + Appointment Booking Modal */}
+      {/* 4-Step Patient Registration First -> Appointment Booking -> Payment Gate -> Confirmation */}
       <Modal
         open={bookModalOpen}
         onClose={() => {
-          if (bookingStep === 3 && confirmedResult) {
+          if (confirmedResult) {
             setBookModalOpen(false);
             onAuthenticated(confirmedResult.authData);
+            return;
+          }
+          if (registeredAuth) {
+            setBookModalOpen(false);
+            onAuthenticated(registeredAuth, true);
             return;
           }
           setBookModalOpen(false);
         }}
         title={
           bookingStep === 1
-            ? 'Step 1: Patient & Appointment Details'
+            ? modalAuthMode === 'register'
+              ? 'Step 1: Client Registration'
+              : 'Step 1: Patient Sign In'
             : bookingStep === 2
-              ? `Step 2: Complete Payment (${sym}${depositAmount})`
-              : 'Step 3: Booking Confirmed & Ready'
+              ? 'Step 2: Book Your Appointment'
+              : bookingStep === 3
+                ? `Step 3: Complete Payment (${sym}${depositAmount})`
+                : 'Step 4: Booking Confirmed & Ready'
         }
         subtitle={
           bookingStep === 1
-            ? 'Enter your details, choose a doctor & slot, then pay the deposit to proceed.'
+            ? 'Register your patient account first (or sign in) to unlock doctor slot booking.'
             : bookingStep === 2
-              ? 'Pay to the hospital original bank account / UPI below, then enter your transaction reference to continue.'
-              : 'Payment verified. Proceed to your patient dashboard.'
+              ? 'Choose your department, physician, date, time slot, and deposit amount.'
+              : bookingStep === 3
+                ? 'Pay to the hospital original bank account / UPI below, then enter your transaction reference.'
+                : 'Payment verified. Proceed to your patient portal.'
         }
         maxWidth="max-w-2xl"
       >
-        {/* Step Progress Bar */}
-        <div className="mb-5 grid grid-cols-3 gap-2 text-[11px] font-medium">
+        {/* 4-Step Progress Bar */}
+        <div className="mb-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-medium">
           <div
             className={`px-2.5 py-2 rounded-md border ${
               bookingStep === 1
@@ -549,70 +614,98 @@ export function DirectHomeView({
                 : 'bg-emerald-50 border-emerald-200 text-emerald-800'
             }`}
           >
-            1. Details & Slot
+            1. Register
           </div>
           <div
             className={`px-2.5 py-2 rounded-md border ${
               bookingStep === 2
                 ? 'bg-sky-50 border-sky-300 text-sky-900'
-                : bookingStep === 3
+                : bookingStep > 2
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}
           >
-            2. Pay Amount
+            2. Book Visit
           </div>
           <div
             className={`px-2.5 py-2 rounded-md border ${
               bookingStep === 3
+                ? 'bg-sky-50 border-sky-300 text-sky-900'
+                : bookingStep === 4
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+            }`}
+          >
+            3. Pay Amount
+          </div>
+          <div
+            className={`px-2.5 py-2 rounded-md border ${
+              bookingStep === 4
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                 : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}
           >
-            3. Next Step Ready
+            4. Confirmed
           </div>
         </div>
 
         {bookingStep === 1 && (
-          <form onSubmit={handleQuickStep1Submit} className="space-y-4">
-            <div className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
-              <span className="text-slate-600">Already registered as a patient or staff member?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setBookModalOpen(false);
-                  onOpenAuth('login');
-                }}
-                className="font-medium text-sky-700 hover:underline whitespace-nowrap"
-              >
-                Sign In Instead
-              </button>
+          <form onSubmit={handleStep1RegisterOrLogin} className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+              <span className="text-slate-600">
+                {modalAuthMode === 'register'
+                  ? 'Already registered as a patient?'
+                  : 'New patient? Create your account first.'}
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalAuthMode(modalAuthMode === 'register' ? 'login' : 'register')
+                  }
+                  className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline whitespace-nowrap"
+                >
+                  {modalAuthMode === 'register' ? (
+                    <>
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Sign In Instead</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>New Patient Register</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={patientForm.name}
-                  onChange={(e) => setPatientForm({ ...patientForm, name: e.target.value })}
-                  placeholder="Priya Sharma"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
+            {modalAuthMode === 'register' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={patientForm.name}
+                    onChange={(e) => setPatientForm({ ...patientForm, name: e.target.value })}
+                    placeholder="Priya Sharma"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    required
+                    value={patientForm.phone}
+                    onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
-                <input
-                  type="tel"
-                  required
-                  value={patientForm.phone}
-                  onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })}
-                  placeholder="+91 98765 43210"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-            </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -628,21 +721,61 @@ export function DirectHomeView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Portal Password (8+ chars)
+                  {modalAuthMode === 'register' ? 'Portal Password (8+ chars)' : 'Password'}
                 </label>
                 <input
                   type="password"
                   required
-                  minLength={8}
+                  minLength={modalAuthMode === 'register' ? 8 : undefined}
                   value={patientForm.password}
                   onChange={(e) => setPatientForm({ ...patientForm, password: e.target.value })}
-                  placeholder="Min. 8 characters"
+                  placeholder={modalAuthMode === 'register' ? 'Min. 8 characters' : 'Enter password'}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBookModalOpen(false)}
+                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+              >
+                <span>
+                  {submitting
+                    ? modalAuthMode === 'register'
+                      ? 'Registering...'
+                      : 'Signing In...'
+                    : modalAuthMode === 'register'
+                      ? 'Register & Continue to Booking'
+                      : 'Sign In & Continue to Booking'}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </form>
+        )}
+
+        {bookingStep === 2 && (
+          <form onSubmit={handleStep2BookDetails} className="space-y-4">
+            {registeredAuth && (
+              <div className="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-2.5 text-emerald-900">
+                <div>
+                  Registered Patient: <strong>{registeredAuth.user.name}</strong>{' '}
+                  <span className="font-mono text-[11px]">({registeredAuth.user.email})</span>
+                </div>
+                <span className="text-[11px] font-semibold text-emerald-700">Verified</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Department</label>
                 <select
@@ -741,7 +874,7 @@ export function DirectHomeView({
 
             {/* Partial Payment / Advance Consultation Deposit */}
             <div className="p-3.5 bg-sky-50/70 border border-sky-100 rounded-lg space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-start sm:items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-semibold text-slate-800">
                     Advance Consultation Deposit
@@ -751,7 +884,7 @@ export function DirectHomeView({
                   </p>
                 </div>
                 {selectedDoctorObj && (
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
                       Doctor Fee
                     </div>
@@ -783,7 +916,7 @@ export function DirectHomeView({
                       className="w-full pl-7 pr-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5 mt-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <button
                       type="button"
                       onClick={() => setDepositAmount('100')}
@@ -860,18 +993,25 @@ export function DirectHomeView({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setBookModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg"
+                onClick={() => {
+                  if (registeredAuth) {
+                    setBookModalOpen(false);
+                    onAuthenticated(registeredAuth, true);
+                  } else {
+                    setBookModalOpen(false);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg text-center"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || !selectedSlot}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 disabled:opacity-50"
               >
                 {Number(depositAmount) > 0 ? (
                   <>
@@ -879,16 +1019,16 @@ export function DirectHomeView({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </>
                 ) : (
-                  <span>{submitting ? 'Booking...' : 'Register & Book Appointment'}</span>
+                  <span>{submitting ? 'Booking...' : 'Book Appointment'}</span>
                 )}
               </button>
             </div>
           </form>
         )}
 
-        {bookingStep === 2 && (
+        {bookingStep === 3 && (
           <form onSubmit={handleCompletePaymentStep} className="space-y-4">
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div className="p-3.5 sm:p-4 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <div className="text-xs text-slate-500">Consultation Deposit Due Now</div>
                 <div className="text-xl font-bold text-slate-900 font-mono">
@@ -901,7 +1041,7 @@ export function DirectHomeView({
                   </div>
                 )}
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <div className="text-xs font-medium text-slate-700">{paymentMethod}</div>
                 {selectedDoctorObj && Number(depositAmount) < selectedDoctorObj.consultation_fee && (
                   <div className="text-[11px] text-amber-700 font-medium mt-0.5">
@@ -954,7 +1094,7 @@ export function DirectHomeView({
                     <div>
                       <div className="text-slate-500">Account Number</div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-mono font-semibold text-slate-900 select-all">
+                        <span className="font-mono font-semibold text-slate-900 select-all break-all">
                           {activeBank.account_number || activeBank.masked_account_number}
                         </span>
                         <button
@@ -965,7 +1105,7 @@ export function DirectHomeView({
                               'Account number'
                             )
                           }
-                          className="text-sky-700 hover:text-sky-900"
+                          className="text-sky-700 hover:text-sky-900 shrink-0"
                           title="Copy account number"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -975,14 +1115,14 @@ export function DirectHomeView({
                     <div>
                       <div className="text-slate-500">IFSC Code</div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="font-mono font-semibold text-slate-900 select-all">
+                        <span className="font-mono font-semibold text-slate-900 select-all break-all">
                           {activeBank.routing_or_ifsc || activeBank.masked_routing_or_ifsc}
                         </span>
                         {activeBank.routing_or_ifsc && (
                           <button
                             type="button"
                             onClick={() => copyText(activeBank.routing_or_ifsc || '', 'IFSC Code')}
-                            className="text-sky-700 hover:text-sky-900"
+                            className="text-sky-700 hover:text-sky-900 shrink-0"
                             title="Copy IFSC code"
                           >
                             <Copy className="w-3.5 h-3.5" />
@@ -992,24 +1132,24 @@ export function DirectHomeView({
                     </div>
                     {activeBank.upi_id && (
                       <div className="sm:col-span-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <span className="text-slate-500">Official Hospital UPI ID: </span>
-                          <span className="font-mono font-semibold text-sky-800 select-all">
+                          <span className="font-mono font-semibold text-sky-800 select-all break-all">
                             {activeBank.upi_id}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => copyText(activeBank.upi_id || '', 'UPI ID')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 hover:bg-slate-100 text-slate-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium border border-slate-200 rounded bg-slate-50 hover:bg-slate-100 text-slate-700"
                           >
                             <Copy className="w-3 h-3" />
                             <span>Copy UPI</span>
                           </button>
                           <a
                             href={`upi://pay?pa=${encodeURIComponent(activeBank.upi_id)}&pn=${encodeURIComponent(activeBank.account_holder)}&am=${Number(depositAmount)}&cu=INR&tn=${encodeURIComponent('Hospital Consultation Deposit')}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
                           >
                             Pay {sym}{depositAmount} via UPI App
                           </a>
@@ -1058,28 +1198,28 @@ export function DirectHomeView({
               </label>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setBookingStep(1)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
+                onClick={() => setBookingStep(2)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back</span>
+                <span>Back to Booking</span>
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50"
               >
-                <span>{submitting ? 'Verifying...' : 'Verify Payment & Start Next Step'}</span>
+                <span>{submitting ? 'Verifying...' : 'Verify Payment & Confirm Appointment'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </form>
         )}
 
-        {bookingStep === 3 && confirmedResult && (
+        {bookingStep === 4 && confirmedResult && (
           <div className="space-y-4">
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
@@ -1094,7 +1234,7 @@ export function DirectHomeView({
               </div>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <div className="text-slate-500">Appointment ID</div>
                 <div className="font-mono font-semibold text-slate-900 mt-0.5">
@@ -1140,7 +1280,7 @@ export function DirectHomeView({
                   setBookModalOpen(false);
                   onAuthenticated(data);
                 }}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700"
               >
                 <span>Start Next Step: Go to Patient Portal</span>
                 <ArrowRight className="w-3.5 h-3.5" />

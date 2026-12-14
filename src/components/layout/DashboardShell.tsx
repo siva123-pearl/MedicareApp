@@ -187,6 +187,14 @@ export function DashboardShell({
     </div>
   );
 
+  const mobileQuickNav: NavItem[] = [
+    visibleNav.find((n) => n.id === 'overview'),
+    visibleNav.find((n) => n.id === 'appointments'),
+    visibleNav.find((n) => n.id === 'billing') ||
+      visibleNav.find((n) => n.id === 'patients') ||
+      visibleNav.find((n) => n.id === 'doctors'),
+  ].filter((item): item is NavItem => Boolean(item));
+
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Desktop Sidebar */}
@@ -201,19 +209,19 @@ export function DashboardShell({
             className="fixed inset-0 bg-slate-900/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] h-full z-10">{SidebarContent}</aside>
+          <aside className="relative w-72 max-w-[82vw] h-full z-10">{SidebarContent}</aside>
         </div>
       )}
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar Contract: Contextual Breadcrumb Left + Actions Right */}
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100"
+              className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center -ml-1 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 shrink-0"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -224,21 +232,23 @@ export function DashboardShell({
                 {ROLE_LABELS[user.role]}
               </span>
               <span className="text-slate-300 hidden sm:inline">/</span>
-              <h1 className="font-semibold text-slate-900 truncate">{currentLabel}</h1>
+              <h1 className="font-semibold text-slate-900 truncate text-sm sm:text-base">
+                {currentLabel}
+              </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <PWAInstallButton />
             <button
               type="button"
               onClick={() => onSelectSection('notifications')}
               aria-label="View notifications"
-              className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              className="relative min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
             >
               <Bell className="w-4 h-4" />
               {unreadNotifications > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-sky-600 text-[10px] font-mono font-semibold text-white">
+                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-sky-600 text-[10px] font-mono font-semibold text-white">
                   {unreadNotifications > 9 ? '9+' : unreadNotifications}
                 </span>
               )}
@@ -248,24 +258,63 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={primaryAction.onClick}
-                className="px-4 py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
+                className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white bg-sky-600 rounded-lg hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0"
               >
-                {primaryAction.label}
+                <span className="sm:hidden">
+                  {primaryAction.label === 'Book Appointment' ? 'Book' : primaryAction.label}
+                </span>
+                <span className="hidden sm:inline">{primaryAction.label}</span>
               </button>
             )}
           </div>
         </header>
 
         {hospitalSettings.announcement_banner && (
-          <div className="bg-emerald-50/70 border-b border-emerald-200/80 px-4 sm:px-8 py-2 text-xs text-emerald-900">
+          <div className="bg-emerald-50/70 border-b border-emerald-200/80 px-3.5 sm:px-8 py-2 text-xs text-emerald-900">
             {hospitalSettings.announcement_banner}
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-8 max-w-[1280px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-8 pb-20 lg:pb-8 max-w-[1280px] w-full mx-auto">
           {children}
         </main>
       </div>
+
+      {/* Mobile Bottom Tab Navigation */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe"
+      >
+        <div className="grid grid-cols-4 h-14 items-center">
+          {mobileQuickNav.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectSection(item.id)}
+                className={`flex flex-col items-center justify-center h-full px-1 transition-colors ${
+                  active ? 'text-sky-700' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${active ? 'text-sky-600' : 'text-slate-400'}`} />
+                <span className="mt-1 text-[10px] font-medium tracking-tight truncate max-w-full">
+                  {item.id === 'billing' ? 'Billing' : item.label}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex flex-col items-center justify-center h-full px-1 text-slate-500 hover:text-slate-900 transition-colors"
+          >
+            <Menu className="w-4 h-4 text-slate-400" />
+            <span className="mt-1 text-[10px] font-medium tracking-tight">More</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

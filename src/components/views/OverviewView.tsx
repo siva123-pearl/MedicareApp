@@ -114,7 +114,7 @@ export function OverviewView({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-24 bg-white border border-slate-200 rounded-lg animate-pulse" />
           ))}
@@ -128,8 +128,8 @@ export function OverviewView({
   if (user.role === 'admin' && adminReport) {
     const { totals, monthlyRevenue, departmentAppointments } = adminReport;
     return (
-      <div className="space-y-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             label="Total Patients"
             value={totals.totalPatients}
@@ -152,9 +152,9 @@ export function OverviewView({
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white border border-slate-200 rounded-lg p-6">
-            <div className="flex items-center justify-between mb-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+          <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Monthly Revenue & Billed Volume</h2>
                 <p className="text-xs text-slate-500">Collected payments vs. total billed invoices</p>
@@ -168,11 +168,11 @@ export function OverviewView({
               </button>
             </div>
             {monthlyRevenue.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-500">
+              <div className="h-56 sm:h-64 flex items-center justify-center text-xs text-slate-500 text-center">
                 No billing records yet. Create a patient bill to populate revenue analytics.
               </div>
             ) : (
-              <div className="h-64">
+              <div className="h-56 sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={monthlyRevenue} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -194,8 +194,8 @@ export function OverviewView({
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg p-6">
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">Department-Wise Appointments</h2>
                 <p className="text-xs text-slate-500">Total and completed visits per specialty</p>
@@ -209,11 +209,11 @@ export function OverviewView({
               </button>
             </div>
             {departmentAppointments.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-xs text-slate-500">
+              <div className="h-56 sm:h-64 flex items-center justify-center text-xs text-slate-500">
                 No departments configured yet.
               </div>
             ) : (
-              <div className="h-64">
+              <div className="h-56 sm:h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={departmentAppointments} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
@@ -255,46 +255,80 @@ export function OverviewView({
               onAction={onBookAppointment}
             />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/60 text-xs font-medium text-slate-500">
-                    <th className="py-3 px-4">Code</th>
-                    <th className="py-3 px-4">Patient</th>
-                    <th className="py-3 px-4">Physician</th>
-                    <th className="py-3 px-4">Department</th>
-                    <th className="py-3 px-4">Schedule</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {appointments.map((apt) => (
-                    <tr key={apt.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 px-4 font-mono text-xs text-slate-600">{apt.appointment_code}</td>
-                      <td className="py-3 px-4 font-medium text-slate-900">{apt.patient_name}</td>
-                      <td className="py-3 px-4 text-slate-700">{apt.doctor_name}</td>
-                      <td className="py-3 px-4 text-slate-600">{apt.department_name}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums">
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="md:hidden divide-y divide-slate-100">
+                {appointments.map((apt) => (
+                  <div key={apt.id} className="p-4 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-mono text-slate-500">{apt.appointment_code}</div>
+                        <div className="font-semibold text-sm text-slate-900">{apt.patient_name}</div>
+                      </div>
+                      <StatusIndicator status={apt.status} />
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      {apt.doctor_name} · {apt.department_name}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-mono text-slate-500 tabular-nums">
                         {apt.appointment_date} · {apt.time_slot}
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusIndicator status={apt.status} />
-                        {apt.bill_payment_status && (
-                          <div className="mt-1 text-[11px] font-mono">
-                            {apt.bill_payment_status === 'Paid' ? (
-                              <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
-                            ) : apt.bill_payment_status === 'Partially Paid' ? (
-                              <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
-                            ) : (
-                              <span className="text-rose-700">Unpaid</span>
-                            )}
-                          </div>
-                        )}
-                      </td>
+                      </span>
+                      {apt.bill_payment_status && (
+                        <span className="font-mono text-[11px]">
+                          {apt.bill_payment_status === 'Paid' ? (
+                            <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                          ) : apt.bill_payment_status === 'Partially Paid' ? (
+                            <span className="text-amber-700 font-medium">Partial ({sym}{apt.bill_paid_amount}/{sym}{apt.bill_total_amount})</span>
+                          ) : (
+                            <span className="text-rose-700">Unpaid</span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/60 text-xs font-medium text-slate-500">
+                      <th className="py-3 px-4">Code</th>
+                      <th className="py-3 px-4">Patient</th>
+                      <th className="py-3 px-4">Physician</th>
+                      <th className="py-3 px-4">Department</th>
+                      <th className="py-3 px-4">Schedule</th>
+                      <th className="py-3 px-4">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {appointments.map((apt) => (
+                      <tr key={apt.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-600">{apt.appointment_code}</td>
+                        <td className="py-3 px-4 font-medium text-slate-900">{apt.patient_name}</td>
+                        <td className="py-3 px-4 text-slate-700">{apt.doctor_name}</td>
+                        <td className="py-3 px-4 text-slate-600">{apt.department_name}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums">
+                          {apt.appointment_date} · {apt.time_slot}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusIndicator status={apt.status} />
+                          {apt.bill_payment_status && (
+                            <div className="mt-1 text-[11px] font-mono">
+                              {apt.bill_payment_status === 'Paid' ? (
+                                <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                              ) : apt.bill_payment_status === 'Partially Paid' ? (
+                                <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                              ) : (
+                                <span className="text-rose-700">Unpaid</span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>
@@ -311,8 +345,8 @@ export function OverviewView({
     const completedCount = appointments.filter((a) => a.status === 'Completed').length;
 
     return (
-      <div className="space-y-8">
-        <div className="bg-white border border-slate-200 rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="text-xs font-medium text-slate-500">
               {doctorProfile?.department_name || 'Clinical Department'} ·{' '}
@@ -324,7 +358,7 @@ export function OverviewView({
               {doctorProfile?.experience_years} yrs experience
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
             <label className="text-xs font-medium text-slate-600 whitespace-nowrap">
               Clinic Status:
             </label>
@@ -334,7 +368,7 @@ export function OverviewView({
               onChange={(e) =>
                 handleDoctorStatusChange(e.target.value as Doctor['availability_status'])
               }
-              className="px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-sky-600"
+              className="w-full sm:w-auto px-3 py-2 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:border-sky-600"
             >
               <option value="Available">Available</option>
               <option value="In Consultation">In Consultation</option>
@@ -344,7 +378,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard label="Today's Schedule" value={todays.length} subtext={todayStr} />
           <MetricCard label="Pending Requests" value={pendingCount} subtext="Awaiting confirmation" />
           <MetricCard label="Confirmed Visits" value={confirmedCount} subtext="Upcoming consultations" />
@@ -368,47 +402,81 @@ export function OverviewView({
               description="Appointments booked with you by patients or reception will appear here."
             />
           ) : (
-            <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/60 text-xs font-medium text-slate-500">
-                    <th className="py-3 px-4">Code</th>
-                    <th className="py-3 px-4">Patient</th>
-                    <th className="py-3 px-4">Reason</th>
-                    <th className="py-3 px-4">Date & Time</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
-                  {appointments.slice(0, 8).map((apt) => (
-                    <tr key={apt.id} className="hover:bg-slate-50/80">
-                      <td className="py-3 px-4 font-mono text-xs text-slate-600">{apt.appointment_code}</td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-900">{apt.patient_name}</div>
-                        <div className="text-xs font-mono text-slate-500">{apt.patient_code}</div>
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 max-w-xs truncate">{apt.reason}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="md:hidden divide-y divide-slate-100">
+                {appointments.slice(0, 8).map((apt) => (
+                  <div key={apt.id} className="p-4 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-mono text-slate-500">
+                          {apt.appointment_code} · {apt.patient_code}
+                        </div>
+                        <div className="font-semibold text-sm text-slate-900">{apt.patient_name}</div>
+                      </div>
+                      <StatusIndicator status={apt.status} />
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-2">{apt.reason}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-mono text-slate-600 tabular-nums">
                         {apt.appointment_date} · {apt.time_slot}
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusIndicator status={apt.status} />
-                        {apt.bill_payment_status && (
-                          <div className="mt-1 text-[11px] font-mono">
-                            {apt.bill_payment_status === 'Paid' ? (
-                              <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
-                            ) : apt.bill_payment_status === 'Partially Paid' ? (
-                              <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
-                            ) : (
-                              <span className="text-rose-700">Unpaid</span>
-                            )}
-                          </div>
-                        )}
-                      </td>
+                      </span>
+                      {apt.bill_payment_status && (
+                        <span className="font-mono text-[11px]">
+                          {apt.bill_payment_status === 'Paid' ? (
+                            <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                          ) : apt.bill_payment_status === 'Partially Paid' ? (
+                            <span className="text-amber-700 font-medium">Partial ({sym}{apt.bill_paid_amount}/{sym}{apt.bill_total_amount})</span>
+                          ) : (
+                            <span className="text-rose-700">Unpaid</span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/60 text-xs font-medium text-slate-500">
+                      <th className="py-3 px-4">Code</th>
+                      <th className="py-3 px-4">Patient</th>
+                      <th className="py-3 px-4">Reason</th>
+                      <th className="py-3 px-4">Date & Time</th>
+                      <th className="py-3 px-4">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {appointments.slice(0, 8).map((apt) => (
+                      <tr key={apt.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-600">{apt.appointment_code}</td>
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-slate-900">{apt.patient_name}</div>
+                          <div className="text-xs font-mono text-slate-500">{apt.patient_code}</div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-600 max-w-xs truncate">{apt.reason}</td>
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 tabular-nums">
+                          {apt.appointment_date} · {apt.time_slot}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusIndicator status={apt.status} />
+                          {apt.bill_payment_status && (
+                            <div className="mt-1 text-[11px] font-mono">
+                              {apt.bill_payment_status === 'Paid' ? (
+                                <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
+                              ) : apt.bill_payment_status === 'Partially Paid' ? (
+                                <span className="text-amber-700 font-medium">Partially Paid ({sym}{apt.bill_paid_amount} of {sym}{apt.bill_total_amount})</span>
+                              ) : (
+                                <span className="text-rose-700">Unpaid</span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </section>
@@ -419,15 +487,15 @@ export function OverviewView({
   // RECEPTIONIST OVERVIEW
   if (user.role === 'receptionist' && dailyReport) {
     return (
-      <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-lg p-5">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">Front-Desk Operations</h2>
             <p className="text-xs text-slate-500">
               Register patients, coordinate appointments, and issue itemized invoices.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onRegisterPatient}
@@ -452,7 +520,7 @@ export function OverviewView({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <MetricCard
             label="Daily Appointments"
             value={dailyReport.summary.total}
@@ -475,15 +543,15 @@ export function OverviewView({
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-5">
-            <div className="flex items-center justify-between gap-4 mb-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-semibold text-slate-900">Daily Appointment Report</h3>
               <input
                 type="date"
                 value={reportDate}
                 onChange={(e) => setReportDate(e.target.value)}
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
+                className="w-full sm:w-auto px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
               />
             </div>
 
@@ -492,42 +560,60 @@ export function OverviewView({
                 No appointments scheduled for {reportDate}.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                      <th className="py-2.5 pr-3">Time</th>
-                      <th className="py-2.5 px-3">Patient</th>
-                      <th className="py-2.5 px-3">Doctor</th>
-                      <th className="py-2.5 pl-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
-                    {dailyReport.appointments.map((apt) => (
-                      <tr key={apt.id}>
-                        <td className="py-2.5 pr-3 font-mono text-xs text-slate-700 tabular-nums">
+              <>
+                <div className="md:hidden divide-y divide-slate-100">
+                  {dailyReport.appointments.map((apt) => (
+                    <div key={apt.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-sky-700 tabular-nums">
                           {apt.time_slot}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <div className="font-medium text-slate-900">{apt.patient_name}</div>
-                          <div className="text-xs text-slate-500">{apt.patient_phone || apt.patient_code}</div>
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-700">
-                          {apt.doctor_name}
-                          <span className="text-xs text-slate-400"> · {apt.department_name}</span>
-                        </td>
-                        <td className="py-2.5 pl-3">
-                          <StatusIndicator status={apt.status} />
-                        </td>
+                        </span>
+                        <StatusIndicator status={apt.status} />
+                      </div>
+                      <div className="text-sm font-medium text-slate-900">{apt.patient_name}</div>
+                      <div className="text-xs text-slate-500">
+                        {apt.patient_phone || apt.patient_code} · {apt.doctor_name} ({apt.department_name})
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                        <th className="py-2.5 pr-3">Time</th>
+                        <th className="py-2.5 px-3">Patient</th>
+                        <th className="py-2.5 px-3">Doctor</th>
+                        <th className="py-2.5 pl-3">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {dailyReport.appointments.map((apt) => (
+                        <tr key={apt.id}>
+                          <td className="py-2.5 pr-3 font-mono text-xs text-slate-700 tabular-nums">
+                            {apt.time_slot}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-medium text-slate-900">{apt.patient_name}</div>
+                            <div className="text-xs text-slate-500">{apt.patient_phone || apt.patient_code}</div>
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-700">
+                            {apt.doctor_name}
+                            <span className="text-xs text-slate-400"> · {apt.department_name}</span>
+                          </td>
+                          <td className="py-2.5 pl-3">
+                            <StatusIndicator status={apt.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg p-5">
+          <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5">
             <h3 className="text-sm font-semibold text-slate-900">Hospital Bank Accounts</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Masked account references for patient payment guidance.
@@ -540,7 +626,7 @@ export function OverviewView({
                   <div key={acc.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="text-xs font-semibold text-slate-900">{acc.bank_name}</div>
                     <div className="text-xs text-slate-600 mt-0.5">{acc.account_holder}</div>
-                    <div className="mt-1 font-mono text-xs text-slate-700 tabular-nums">
+                    <div className="mt-1 font-mono text-xs text-slate-700 tabular-nums break-all">
                       Acct: {acc.masked_account_number} · Routing: {acc.masked_routing_or_ifsc}
                     </div>
                   </div>
@@ -563,8 +649,8 @@ export function OverviewView({
     .reduce((sum, b) => sum + Math.max(0, b.total_amount - b.paid_amount), 0);
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           label="Upcoming Appointments"
           value={activeAppointments.length}
@@ -587,8 +673,8 @@ export function OverviewView({
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-lg p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-slate-900">Your Appointments</h2>
             <button
@@ -609,7 +695,7 @@ export function OverviewView({
           ) : (
             <div className="divide-y divide-slate-100">
               {appointments.slice(0, 5).map((apt) => (
-                <div key={apt.id} className="py-3 flex items-center justify-between gap-4">
+                <div key={apt.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                   <div>
                     <div className="text-sm font-medium text-slate-900">{apt.doctor_name}</div>
                     <div className="text-xs text-slate-500">
@@ -619,10 +705,10 @@ export function OverviewView({
                       </span>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="sm:text-right flex sm:block items-center justify-between gap-2">
                     <StatusIndicator status={apt.status} />
                     {apt.bill_payment_status && (
-                      <div className="mt-0.5 text-[11px] font-mono">
+                      <div className="sm:mt-0.5 text-[11px] font-mono">
                         {apt.bill_payment_status === 'Paid' ? (
                           <span className="text-emerald-700 font-medium">Paid {sym}{apt.bill_paid_amount}</span>
                         ) : apt.bill_payment_status === 'Partially Paid' ? (
@@ -639,7 +725,7 @@ export function OverviewView({
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-6">
+        <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-slate-900">Recent Invoices</h2>
             <button
@@ -657,11 +743,14 @@ export function OverviewView({
           ) : (
             <div className="divide-y divide-slate-100">
               {bills.slice(0, 5).map((bill) => (
-                <div key={bill.id} className="py-3 flex items-center justify-between gap-4">
+                <div key={bill.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
                   <div>
                     <div className="text-sm font-mono font-medium text-slate-900">{bill.bill_code}</div>
-                    <div className="text-xs text-slate-500">
-                      Total: <span className="font-mono tabular-nums">{sym}{bill.total_amount.toFixed(2)}</span> ·{' '}
+                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+                      <span>
+                        Total: <span className="font-mono tabular-nums">{sym}{bill.total_amount.toFixed(2)}</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
                       <StatusIndicator status={bill.payment_status} />
                     </div>
                   </div>
@@ -673,7 +762,7 @@ export function OverviewView({
                         `MediCare-Invoice-${bill.bill_code}.pdf`
                       ).catch((e) => onNotify(e.message, 'error'))
                     }
-                    className="px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap"
+                    className="w-full sm:w-auto px-3 py-1.5 text-xs font-medium text-sky-700 border border-sky-200 rounded-md hover:bg-sky-50 whitespace-nowrap text-center"
                   >
                     Download PDF
                   </button>

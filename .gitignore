@@ -1,8 +1,15 @@
 node_modules/
 build/
 dist/
+dev-dist/
 coverage/
 .DS_Store
 *.log
 .env*
 !.env.example
+data/*.db-wal
+data/*.db-shm
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/

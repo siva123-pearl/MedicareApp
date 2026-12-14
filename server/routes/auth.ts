@@ -474,4 +474,59 @@ router.patch('/profile', authenticate, async (req: AuthenticatedRequest, res: Re
   }
 });
 
+// Permanently delete current authenticated user's account after password verification
+router.delete('/account', authenticate, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = req.user!;
+    const password = String(req.body?.password || '');
+
+    if (!password) {
+      res.status(400).json({ error: 'Current password is required to delete your account.' });
+      return;
+    }
+
+    const row = db
+      .prepare('SELECT id, role, password_hash FROM users WHERE id = ?')
+      .get(user.id) as { id: number; role: string; password_hash: string } | undefined;
+
+    if (!row) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+
+    const valid = await bcrypt.compare(password, row.password_hash);
+    if (!valid) {
+      res.status(401).json({ error: 'Incorrect password. Account was not deleted.' });
+      return;
+    }
+
+    if (row.role === 'admin') {
+      const otherActiveAdmins = (
+        db
+          .prepare(
+            "SELECT COUNT(*) as cnt FROM users WHERE role = 'admin' AND is_active = 1 AND id != ?"
+          )
+          .get(row.id) as { cnt: number }
+      ).cnt;
+
+      if (otherActiveAdmins < 1) {
+        res.status(400).json({
+          error:
+            'Cannot delete the sole remaining active administrator account. Create or activate another administrator first.',
+        });
+        return;
+      }
+    }
+
+    db.transaction(() => {
+      db.prepare('DELETE FROM users WHERE id = ?').run(row.id);
+    })();
+
+    res.json({ message: 'Your account and personal records have been permanently deleted.' });
+  } catch (err) {
+    console.error('Delete account error:', err);
+    res.status(500).json({ error: 'Failed to delete account.' });
+  }
+});
+
 export default router;
